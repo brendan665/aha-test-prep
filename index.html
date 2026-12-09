@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AH&amp;A Test Prep</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="config.js"></script>
+<script src="platform.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plain black and white, per AH&A's default for internal tools. Layout: student list on the left, work area on the right. */
+  --paper:#ffffff; --ink:#141414; --muted:#666666; --line:#d6d6d6; --fill:#f3f3f3; --strong:#000000;
+  --font-body:"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --paper:#141414; --ink:#ececec; --muted:#a3a3a3; --line:#3a3a3a; --fill:#1f1f1f; --strong:#ffffff; color-scheme: dark; }
+}
+:root[data-theme="dark"]{ --paper:#141414; --ink:#ececec; --muted:#a3a3a3; --line:#3a3a3a; --fill:#1f1f1f; --strong:#ffffff; color-scheme: dark; }
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:22px;font-weight:700}
+h2{font-size:17px;font-weight:600}
+h3{font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.app{display:grid;grid-template-columns:260px 1fr;height:100%}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.brand b{font-size:15px}
+.brand span{font-size:12px;color:var(--muted)}
+.side-tools{padding:12px 16px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.list{overflow:auto;flex:1}
+.list button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:10px 16px;font:inherit;cursor:pointer}
+.list button:hover{background:var(--fill)}
+.list button[aria-current="true"]{background:var(--fill);font-weight:600;box-shadow:inset 3px 0 0 var(--strong)}
+.list small{color:var(--muted);font-variant-numeric:tabular-nums}
+main{overflow:auto;padding:24px 28px 60px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.muted{color:var(--muted)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--strong);background:var(--strong);color:var(--paper);padding:7px 14px;border-radius:4px;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.small{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.list button:focus-visible{outline:2px solid var(--strong);outline-offset:2px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+textarea{font-family:var(--font-mono);font-size:14px;width:100%;min-height:64px;resize:vertical;letter-spacing:.04em}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+label > input,label > select,label > textarea{color:var(--ink)}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:0}
+legend{padding:0 6px;font-size:13px;color:var(--muted)}
+.grid-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:6px;padding:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.tile.key{border-color:var(--strong);border-width:2px}
+.tile .n{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .l{font-size:12px;color:var(--muted)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--fill)}
+.pill{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+.pill.solid{background:var(--strong);color:var(--paper);border-color:var(--strong)}
+.bar{height:8px;background:var(--fill);border-radius:4px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--strong)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;margin-top:8px}
+.q{border:1px solid var(--line);border-radius:4px;padding:3px 4px;font-family:var(--font-mono);font-size:12px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.q small{font-size:10px;color:var(--muted)}
+.q.wrong{border-color:var(--strong);border-width:2px}
+.q.prac{border-style:dashed}
+.q.empty{color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+.banner{border:1px solid var(--strong);border-radius:6px;padding:10px 14px;font-size:14px}
+.groups{display:flex;flex-direction:column;gap:14px}
+.group-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-bottom:2px solid var(--strong);padding-bottom:4px}
+.skill-row{display:grid;grid-template-columns:1fr 70px 110px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.skill-row .who{font-size:12px;color:var(--muted);grid-column:1 / -1;font-family:var(--font-mono)}
+dialog{border:1px solid var(--line);border-radius:8px;padding:20px;background:var(--paper);color:var(--ink);max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.sec-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.sec-tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:4px;padding:4px 10px;cursor:pointer}
+.sec-tabs button[aria-pressed="true"]{background:var(--strong);color:var(--paper);border-color:var(--strong)}
+.empty-state{border:1px dashed var(--line);border-radius:8px;padding:28px;display:flex;flex-direction:column;gap:10px;max-width:640px}
+code{font-family:var(--font-mono);font-size:13px;background:var(--fill);padding:1px 5px;border-radius:3px}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto;min-height:100%}
+  aside{border-right:0;border-bottom:1px solid var(--line);max-height:42vh}
+  main{padding:18px 16px 48px}
+}
+
+/* ---------- report (AH&A branded; prints on letter paper) ---------- */
+.report-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.report{--ink-r:#1b1b1f;--mut-r:#5d5d68;--line-r:#d9d9e0;--tint:#eceef8;--indigo:#2D3190;font-family:"Jost",Arial,sans-serif;color:var(--ink-r);font-size:12.5px;line-height:1.4;display:flex;flex-direction:column;gap:18px}
+.report .r-page{background:#fff;border:1px solid var(--line);border-radius:4px;padding:36px 40px;max-width:8.5in;width:100%;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:16px}
+.report h1,.report h2{font-family:"EB Garamond",Georgia,serif;color:var(--indigo);font-weight:500}
+.report h1{font-size:28px}
+.report h2{font-size:19px;border-bottom:1.5px solid var(--indigo);padding-bottom:3px;margin-bottom:8px}
+.r-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:2px solid var(--indigo);padding-bottom:12px}
+.r-logo{height:62px;width:auto}
+.r-head-t{text-align:right;display:flex;flex-direction:column;gap:2px}
+.r-kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo);font-weight:500}
+.r-name{font-family:"EB Garamond",Georgia,serif;font-size:26px;line-height:1.1}
+.r-meta{font-size:11.5px;color:var(--mut-r)}
+.r-scores{display:grid;grid-template-columns:1.3fr repeat(5,1fr);gap:8px}
+.r-score{border:1px solid var(--line-r);border-radius:4px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+.r-score.main{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.r-score.main .r-lbl,.r-score.main .r-sub{color:#dfe1f5}
+.r-score.none{color:var(--mut-r)}
+.r-lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut-r);font-weight:500}
+.r-num{font-family:"EB Garamond",Georgia,serif;font-size:32px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.r-score.main .r-num{font-size:44px}
+.r-sub{font-size:10.5px;color:var(--mut-r)}
+.r-block{display:flex;flex-direction:column;gap:6px}
+.r-block.keep{break-inside:avoid}
+.report h2{break-after:avoid}
+.r-note{font-size:11px;color:var(--mut-r);margin:0}
+.r-muted{color:var(--mut-r)}
+.r-table{width:100%;border-collapse:collapse;font-size:12px}
+.r-table th{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut-r);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line-r)}
+.r-table td{padding:4px 6px;border-bottom:1px solid var(--line-r);vertical-align:top}
+.r-table .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.r-table .r-ind{padding-left:18px}
+.r-up{color:var(--indigo);font-weight:600}
+.r-best{background:var(--tint);color:var(--indigo);font-weight:600}
+.r-strong{font-weight:600}
+.r-this td{border-bottom:1.5px solid var(--indigo)}
+.r-sups{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.r-sup{border:1px solid var(--line-r);border-radius:4px;padding:6px 10px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center}
+.r-sup .r-lbl{grid-column:1 / -1}
+.r-sup .r-muted{font-size:11px}
+.r-supn{font-family:"EB Garamond",Georgia,serif;font-size:26px;line-height:1;color:var(--indigo)}
+.r-figs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.r-fig{margin:0;border:1px solid var(--line-r);border-radius:4px;padding:6px 8px}
+.r-fig figcaption{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut-r);font-weight:500}
+.r-spark{width:100%;height:auto;display:block}
+.r-grid{stroke:#e6e6ec;stroke-width:1}
+.r-axis{font-size:8px;fill:#7a7a85;font-family:"Jost",Arial,sans-serif}
+.r-line{fill:none;stroke:var(--indigo);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.r-dot{fill:var(--indigo);stroke:#fff;stroke-width:2}
+.r-dot.off{fill:#fff;stroke:var(--indigo);stroke-width:2}
+.r-lab{font-size:9px;fill:var(--ink-r);font-weight:600;font-family:"Jost",Arial,sans-serif}
+.r-legend{display:flex;align-items:center;gap:4px}
+.r-key{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--indigo)}
+.r-key.off{background:#fff;border:2px solid var(--indigo);width:7px;height:7px}
+.r-notes{border:1px solid var(--line-r);border-radius:4px;padding:8px 10px;min-height:44px;white-space:pre-wrap}
+.r-sechead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--indigo);padding-bottom:8px}
+.r-secscore{display:flex;flex-direction:column;align-items:flex-end}
+.r-secscore .r-num{font-size:40px;color:var(--indigo)}
+.r-bar{display:inline-block;width:100%;min-width:60px;height:7px;background:#ececf1;border-radius:4px;overflow:hidden;vertical-align:middle}
+.r-bar i{display:block;height:100%;background:var(--indigo);border-radius:4px}
+.r-barcell{width:28%}
+.r-groups{display:flex;flex-direction:column;gap:10px}
+.r-group{break-inside:avoid}
+.r-group.clean .r-ghead{color:var(--mut-r)}
+.r-ghead{display:grid;grid-template-columns:1fr auto 120px;gap:10px;align-items:center;padding:3px 0;border-bottom:1px solid var(--indigo)}
+.r-gname{font-weight:600}
+.r-gstat{font-size:11px;color:var(--mut-r);font-variant-numeric:tabular-nums}
+.r-skill{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:3px 0 3px 12px;border-bottom:1px solid var(--line-r)}
+.r-sstat{font-variant-numeric:tabular-nums;text-align:right}
+.r-qs{grid-column:1 / -1;font-size:11px;color:var(--mut-r)}
+.r-unsure{font-size:11px;color:var(--mut-r);padding:3px 0 0 12px;font-style:italic}
+.r-tag{display:inline-block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--mut-r);border-radius:3px;padding:0 5px}
+.r-buckets{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.r-bucket{border:1px solid var(--line-r);border-radius:4px;padding:6px 8px;display:flex;flex-direction:column;gap:1px}
+.r-bucket .r-num{font-size:26px;color:var(--indigo)}
+.r-read{margin:2px 0 0;padding:8px 10px;background:var(--tint);border-left:3px solid var(--indigo);font-size:12px}
+.r-anshead{border-bottom:2px solid var(--indigo);padding-bottom:6px}
+.r-anscols{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start}
+.report .r-page.ans{gap:8px}
+.r-ans{border-collapse:collapse;width:100%;font-size:9.5px;line-height:1.15;font-variant-numeric:tabular-nums}
+.r-ans th{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut-r);font-weight:500;text-align:left;padding:2px 4px;border-bottom:1px solid var(--line-r)}
+.r-ans thead tr:first-child th{color:var(--indigo);font-size:11px;border-bottom:1.5px solid var(--indigo)}
+.r-ans td{padding:0 4px;border-bottom:1px solid #efeff3}
+.r-ans tr.miss td{font-weight:700}
+.r-ans tr.miss td:nth-child(3){color:var(--indigo)}
+.r-ans tr.prac td{background:#f3f3f6;color:var(--mut-r)}
+.r-foot{font-size:9.5px;color:var(--mut-r);border-top:1px solid var(--line-r);padding-top:6px;margin-top:auto}
+@page{size:letter;margin:0.45in}
+@media print{
+  html,body{height:auto;background:#fff}
+  .app{display:block;height:auto}
+  aside,.no-print,.banner{display:none!important}
+  main{overflow:visible;padding:0}
+  .report{gap:0}
+  .report .r-page{border:0;box-shadow:none;padding:0;max-width:none;break-after:page}
+  .report .r-page:last-child{break-after:auto}
+  .r-score.main,.r-best,.r-read,.r-bar i,.r-ans tr.prac td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:760px){.r-scores{grid-template-columns:repeat(3,1fr)}.r-figs,.r-anscols{grid-template-columns:repeat(2,1fr)}.r-buckets{grid-template-columns:repeat(3,1fr)}.report .r-page{padding:20px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+body:not(.student-mode) .student-only{display:none!important}
+body.student-mode .instr-only{display:none!important}
+.side-foot{padding:10px 16px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><b>AH&amp;A Test Prep</b><span id="dataNote">Loading test data…</span></div>
+    <div class="side-tools">
+      <input id="search" class="instr-only" type="search" placeholder="Find a student" aria-label="Find a student">
+      <button class="btn instr-only" id="addStudent" type="button">Add student</button>
+      <button class="btn student-only" id="openMine" type="button">My work</button>
+      <button class="btn ghost instr-only" id="openBank" type="button">SAT question bank</button>
+      <button class="btn ghost instr-only" id="openDrills" type="button">Drill sets</button>
+      <button class="btn ghost" id="openACT" type="button">ACT practice tests</button>
+      <button class="btn ghost instr-only" id="openTopics" type="button">Topics</button>
+      <button class="btn ghost instr-only" id="openAccess" type="button">People and access</button>
+    </div>
+    <div class="list instr-only" id="studentList" role="list"></div>
+    <div class="side-foot"><span id="whoAmI" class="note"></span> <button class="btn ghost small" id="signOut" type="button">Sign out</button></div>
+  </aside>
+  <main id="main"><p class="muted">Loading…</p></main>
+</div>
+
+<dialog id="studentDialog">
+  <form id="studentForm" class="stack" method="dialog">
+    <h2 id="studentDialogTitle">Add student</h2>
+    <div class="grid-form">
+      <label>Name<input id="f_name" required></label>
+      <label>Graduation year<input id="f_grad" inputmode="numeric" placeholder="2028"></label>
+      <label>School<input id="f_school"></label>
+      <label>Instructor(s)<input id="f_instr"></label>
+      <label>Goal composite<input id="f_goal" inputmode="numeric" placeholder="32"></label>
+      <label>Upcoming test dates<input id="f_dates" placeholder="Feb 14, Apr 11"></label>
+    </div>
+    <label>Accommodations<input id="f_accom" placeholder="For example: 50% extended time"></label>
+    <label>Notes<textarea id="f_notes" style="font-family:var(--font-body);letter-spacing:0"></textarea></label>
+    <div class="row"><button class="btn" type="submit" id="studentSave">Save student</button><button class="btn ghost" type="button" id="studentCancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="officialDialog">
+  <form id="officialForm" class="stack" method="dialog">
+    <h2>Add an official ACT score</h2>
+    <div class="grid-form">
+      <label>Test date<input id="o_date" type="date" required></label>
+      <label>English<input id="o_E" inputmode="numeric"></label>
+      <label>Math<input id="o_M" inputmode="numeric"></label>
+      <label>Reading<input id="o_R" inputmode="numeric"></label>
+      <label>Science (optional)<input id="o_S" inputmode="numeric"></label>
+      <label>Writing (optional)<input id="o_W" inputmode="numeric"></label>
+      <label>Source<select id="o_src"><option>Score report</option><option>Reported by student</option></select></label>
+    </div>
+    <p class="note">The composite (English, Math, Reading) and STEM (Math, Science) are worked out from the section scores.</p>
+    <div class="row"><button class="btn" type="submit">Save score</button><button class="btn ghost" type="button" id="officialCancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirmDialog">
+  <div class="stack">
+    <h2 id="confirmTitle">Delete?</h2>
+    <p id="confirmText"></p>
+    <div class="row"><button class="btn" id="confirmYes" type="button">Delete</button><button class="btn ghost" id="confirmNo" type="button">Keep it</button></div>
+  </div>
+</dialog>
+
+<script src="score.js"></script>
+<script src="report.js"></script>
+<script src="satbank.js"></script>
+<script src="actdrill.js"></script>
+<script src="drills.js"></script>
+<script src="actplay.js"></script>
+<script src="topics.js"></script>
+<script src="admin.js"></script>
+<script>
+(function(){
+'use strict';
+var S = window.Scoring;
+var DATA = null, IDX = null, db = null, user = null, canWrite = null;
+var students = [], attempts = [], officials = [], drillSets = [], assignments = [];
+var state = { view: 'home', studentId: null, attemptId: null, editing: null, search: '' };
+var loaded = { students: false, attempts: false, official: false };
+var mainEl = document.getElementById('main');
+var listEl = document.getElementById('studentList');
+
+/* ---------- small helpers ---------- */
+function el(tag, attrs, kids){
+  var n = document.createElement(tag);
+  if (attrs) Object.keys(attrs).forEach(function(k){
+    var v = attrs[k];
+    if (v == null || v === false) return;
+    if (k === 'text') n.textContent = v;
+    else if (k === 'class') n.className = v;
+    else if (k.slice(0,2) === 'on') n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  });
+  (kids || []).forEach(function(c){ if (c == null) return; n.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c); });
+  return n;
+}
+function fmtDate(d){ if(!d) return ''; var p=String(d).split('-'); if(p.length!==3) return d; var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]; return m+' '+(+p[2])+', '+p[0]; }
+function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function num(v){ var n=parseInt(v,10); return isNaN(n)?null:n; }
+function isFive(code, s){ var f = formOf(code); return !!(f && f.choices && f.choices[s] === 5); }
+function formOf(code){ return DATA.forms.filter(function(f){return f.code===code;})[0]; }
+function studentById(id){ return students.filter(function(s){return s.id===id;})[0]; }
+function attemptsFor(id){ return attempts.filter(function(a){return a.studentId===id;}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');}); }
+function officialFor(id){ return officials.filter(function(a){return a.studentId===id;}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');}); }
+function secLabel(s){ return S.SEC_NAME[s]; }
+function confirmBox(title, text, yesLabel, noLabel){
+  return new Promise(function(res){
+    var d=document.getElementById('confirmDialog');
+    document.getElementById('confirmYes').textContent = yesLabel || 'Delete';
+    document.getElementById('confirmNo').textContent = noLabel || 'Keep it';
+    document.getElementById('confirmTitle').textContent=title;
+    document.getElementById('confirmText').textContent=text;
+    function done(v){ d.close(); yes.removeEventListener('click',y); no.removeEventListener('click',n); res(v); }
+    var yes=document.getElementById('confirmYes'), no=document.getElementById('confirmNo');
+    function y(){done(true);} function n(){done(false);}
+    yes.addEventListener('click',y); no.addEventListener('click',n);
+    d.showModal();
+  });
+}
+function flash(msg){
+  var b = el('div',{class:'banner',role:'status',text:msg});
+  mainEl.prepend(b); setTimeout(function(){ if(b.parentNode) b.remove(); }, 5000);
+}
+function writeErr(e){
+  if (e && e.code === 'invalid_argument') { canWrite = false; return 'Your sharing level on this app is view-only, so changes cannot be saved. Ask Brendan for Contributor access.'; }
+  if (e && e.code === 'quota_exceeded') return 'The app\'s storage is full. Nothing was saved.';
+  return 'That did not save (' + ((e && e.code) || 'error') + '). Try again in a moment.';
+}
+
+/* ---------- drill sets (drills.js) ---------- */
+if (window.Drills) window.Drills.init({ el: el, state: state, go: go, render: function(){ render(); }, fmtDate: fmtDate, today: today, tile: tile,
+  confirmBox: confirmBox, flash: flash, writeErr: writeErr, db: function(){ return db; }, user: function(){ return user; }, canWrite: function(){ return canWrite; },
+  students: function(){ return students; }, sets: function(){ return drillSets; }, assignments: function(){ return assignments; } });
+
+/* ---------- ACT tests on screen (actplay.js) ---------- */
+if (window.ACTPlay) window.ACTPlay.init({ el: el, state: state, go: go, render: function(){ render(); }, today: today, tile: tile, confirmBox: confirmBox, flash: flash,
+  writeErr: writeErr, db: function(){ return db; }, canWrite: function(){ return canWrite; }, students: function(){ return students; },
+  idx: function(){ return IDX; }, scoring: function(){ return S; }, data: function(){ return DATA; } });
+
+/* ---------- topics and lesson pages (topics.js) ---------- */
+if (window.Admin) window.Admin.init({ el: el, state: state, go: go, render: function(){ render(); }, flash: flash, confirmBox: confirmBox, students: function(){ return students; } });
+if (window.Topics) window.Topics.init({ el: el, state: state, go: go, render: function(){ render(); }, flash: flash, writeErr: writeErr, db: function(){ return db; },
+  user: function(){ return user; }, canWrite: function(){ return canWrite; }, data: function(){ return DATA; }, confirmBox: confirmBox,
+  students: function(){ return students; }, assignments: function(){ return assignments; }, today: today, fmtDate: fmtDate });
+
+/* ---------- data loading ---------- */
+fetch('testdata.json').then(function(r){ return r.json(); }).then(function(d){
+  DATA = d; IDX = S.indexData(d);
+  document.getElementById('dataNote').textContent = d.forms.length + ' forms · ' + d.items.length + ' questions · data ' + d.version;
+  render();
+}).catch(function(){ mainEl.textContent = 'The test data file did not load. Reload the page to try again.'; });
+
+var timer = setTimeout(function(){ if(!loaded.students){ state.slow = true; render(); } }, 10000);
+Promise.all([window.claude ? window.claude.use('db') : null, window.claude ? window.claude.use('user') : null]).then(function(r){
+  db = r[0]; user = r[1];
+  if (user && user.can) { try { var c = user.can('data.write'); if (c && c.then) c.then(function(v){ canWrite = v; render(); }); else canWrite = c; } catch(e){} }
+  if (!db) { state.noDb = true; render(); return; }
+  db.collection('students').onSnapshot(function(s){ students = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }).sort(function(a,b){return (a.name||'').localeCompare(b.name||'');}); if(!s.metadata.fromCache){loaded.students=true; clearTimeout(timer);} render(); }, function(e){ state.dbErr = e.code; render(); });
+  db.collection('attempts').onSnapshot(function(s){ attempts = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); loaded.attempts=true; render(); }, function(e){ state.dbErr = e.code; render(); });
+  db.collection('drillSets').onSnapshot(function(s){ drillSets = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); render(); }, function(e){ state.dbErr = e.code; render(); });
+  db.collection('assignments').onSnapshot(function(s){ assignments = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); render(); }, function(e){ state.dbErr = e.code; render(); });
+  db.collection('official').onSnapshot(function(s){ officials = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); loaded.official=true; render(); }, function(e){ state.dbErr = e.code; render(); });
+});
+
+/* ---------- sidebar ---------- */
+function renderList(){
+  listEl.textContent = '';
+  var q = state.search.toLowerCase();
+  var shown = students.filter(function(s){ return !q || (s.name||'').toLowerCase().indexOf(q) >= 0; });
+  if (!shown.length) { listEl.appendChild(el('p',{class:'note',style:'padding:12px 16px',text: students.length ? 'No student matches that search.' : 'No students yet.'})); return; }
+  shown.forEach(function(s){
+    var n = attemptsFor(s.id).length;
+    listEl.appendChild(el('button',{type:'button','aria-current': String(state.studentId===s.id), onclick:function(){ go('student', s.id); }},[
+      el('span',{text:s.name||'Unnamed'}), el('small',{text: n ? n + (n===1?' test':' tests') : (s.gradYear||'')})
+    ]));
+  });
+}
+document.getElementById('search').addEventListener('input', function(e){ state.search = e.target.value; renderList(); });
+
+function go(view, studentId, attemptId){
+  if (state.view === 'drillPlay' && view !== 'drillPlay' && window.Drills) window.Drills.leaving();
+  if (state.view === 'actPlay' && view !== 'actPlay' && window.ACTPlay) window.ACTPlay.leaving();
+  if (state.view === 'topicLesson' && view !== 'topicLesson' && window.Topics) window.Topics.leaving();
+  state.view = view; if (studentId !== undefined) state.studentId = studentId; if (attemptId !== undefined) state.attemptId = attemptId;
+  if (view !== 'entry') state.editing = null;
+  render(); mainEl.scrollTop = 0;
+}
+
+/* ---------- top-level render ---------- */
+function render(){
+  renderList();
+  document.getElementById('addStudent').disabled = canWrite === false || !db;
+  if (!DATA) return;
+  mainEl.textContent = '';
+  if (state.noDb) mainEl.appendChild(el('div',{class:'banner',text:'Saved students and tests are not available in this view. Sign in to claude.ai and open the app from its link.'}));
+  if (state.dbErr) mainEl.appendChild(el('div',{class:'banner',text:'The saved data stopped updating (' + state.dbErr + '). Reload the page to reconnect.'}));
+  if (state.slow && !loaded.students) mainEl.appendChild(el('div',{class:'banner',text:'Saved students cannot be reached yet. They will appear when the connection answers.'}));
+  if (window.AHA && AHA.isStudent()) {   /* students: only their own page, their drills and readings, ACT tests and their reports */
+    var okV = { student: 1, attempt: 1, report: 1, drillPlay: 1, drillDone: 1, drillResults: 1, topicRead: 1, topicLesson: 1, actTests: 1, actPlay: 1, actDone: 1 };
+    if (!okV[state.view] || (state.studentId && state.studentId !== AHA.studentId && state.view === 'student')) { state.view = 'student'; state.studentId = AHA.studentId; }
+    if (state.view === 'student' && !studentById(AHA.studentId)) { mainEl.appendChild(el('p',{class:'muted',text: loaded.students ? 'Your student page isn’t set up yet. Ask your AH&A instructor.' : 'Loading your page…'})); return; }
+  }
+  if (window.Admin && window.Admin.isView(state.view)) { window.Admin.render(state.view, mainEl); return; }
+  if (window.Drills && window.Drills.isView(state.view)) { window.Drills.render(state.view, mainEl); return; }
+  if (window.ACTPlay && window.ACTPlay.isView(state.view)) { window.ACTPlay.render(state.view, mainEl); return; }
+  if (window.Topics && window.Topics.isView(state.view)) { window.Topics.render(state.view, mainEl); return; }
+  if (state.view === 'bank') { if (window.SATBank) window.SATBank.render(mainEl); else mainEl.appendChild(el('p',{class:'muted',text:'The question bank did not load. Reload the page to try again.'})); return; }
+  if (state.view === 'student' && studentById(state.studentId)) return renderStudent();
+  if (state.view === 'attempt' && attempts.filter(function(a){return a.id===state.attemptId;})[0]) return renderAttempt();
+  if (state.view === 'entry' && studentById(state.studentId)) return renderEntry();
+  if (state.view === 'report' && attempts.filter(function(a){return a.id===state.attemptId;})[0]) return renderReport();
+  renderHome();
+}
+
+/* ---------- home ---------- */
+function renderHome(){
+  var wrap = el('div',{class:'stack'});
+  wrap.appendChild(el('h1',{text:'ACT practice tests'}));
+  wrap.appendChild(el('div',{class:'tiles'},[
+    tile(students.length,'students'), tile(attempts.length,'practice attempts'), tile(officials.length,'official scores'), tile(DATA.forms.length,'forms loaded')
+  ]));
+  var recent = attempts.slice().sort(function(a,b){return (b.enteredAt||'').localeCompare(a.enteredAt||'');}).slice(0,12);
+  if (!students.length) {
+    wrap.appendChild(el('div',{class:'empty-state'},[
+      el('h2',{text:'Start with a student'}),
+      el('p',{text:'Add a student, then enter a practice test. Each section takes one line of answers, typed in order. Add ? after a guessed answer and # after a rushed one. Type a dash for a question left blank.'}),
+      el('p',{},['Example for English questions 1–10: ', el('code',{text:'ABCDA G?HJ-F'})]),
+      el('div',{class:'row'},[el('button',{class:'btn',type:'button',onclick:openStudentDialog,text:'Add student'})])
+    ]));
+  } else {
+    wrap.appendChild(el('h2',{text:'Recently entered'}));
+    if (!recent.length) wrap.appendChild(el('p',{class:'muted',text:'No practice tests entered yet. Pick a student on the left to enter one.'}));
+    else wrap.appendChild(attemptTable(recent, true));
+  }
+  wrap.appendChild(el('h2',{text:'Forms'}));
+  var t = el('table',{},[el('thead',{},[el('tr',{},['Form','Booklet','Type','Scored E/M/R/S','Practice items'].map(function(h){return el('th',{text:h});}))])]);
+  var tb = el('tbody');
+  DATA.forms.forEach(function(f){
+    var sc = S.SECS.map(function(s){ return IDX.byForm[f.code].items[s].filter(function(i){return i.scored;}).length; }).join('/');
+    tb.appendChild(el('tr',{},[el('td',{text:f.code}),el('td',{text:f.title}),el('td',{text:f.type}),el('td',{class:'num',text:sc}),el('td',{text:f.practice})]));
+  });
+  t.appendChild(tb); wrap.appendChild(el('div',{class:'table-wrap'},[t]));
+  mainEl.appendChild(wrap);
+}
+function tile(n,l,key){ return el('div',{class:'tile'+(key?' key':'')},[el('span',{class:'n',text: n==null?'–':n}),el('span',{class:'l',text:l})]); }
+
+/* ---------- student ---------- */
+function scoreRowsForStudent(id){
+  var rows = [];
+  attemptsFor(id).forEach(function(a){
+    var r = S.scoreAttempt(IDX, a);
+    rows.push({ kind:'practice', id:a.id, date:a.date, label: a.form + ' · ' + fmtDate(a.date), form:a.form, counts:S.counts(a), timing:a.timing, sections:a.sections,
+      E:r.sections.E?r.sections.E.scale:null, M:r.sections.M?r.sections.M.scale:null, R:r.sections.R?r.sections.R.scale:null, S:r.sections.S?r.sections.S.scale:null, C:r.composite, STEM:r.stem });
+  });
+  officialFor(id).forEach(function(o){
+    var C = (o.E!=null&&o.M!=null&&o.R!=null) ? S.roundHalfUp((o.E+o.M+o.R)/3) : null;
+    var ST = (o.M!=null&&o.S!=null) ? S.roundHalfUp((o.M+o.S)/2) : null;
+    rows.push({ kind:'official', id:o.id, date:o.date, label:'ACT · ' + fmtDate(o.date), E:o.E, M:o.M, R:o.R, S:o.S, C:C, STEM:ST, W:o.W, counts:true, source:o.source });
+  });
+  return rows.sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+}
+function renderStudent(){
+  var s = studentById(state.studentId);
+  var wrap = el('div',{class:'stack'});
+  var meta = [s.gradYear?('Class of '+s.gradYear):null, s.school, s.instructors?('Instructor: '+s.instructors):null, s.goal?('Goal '+s.goal):null, s.testDates?('Testing '+s.testDates):null, s.accommodations].filter(Boolean).join(' · ');
+  wrap.appendChild(el('div',{class:'spread'},[
+    el('div',{class:'stack',style:'gap:4px'},[el('h1',{text:s.name}), el('span',{class:'muted',text:meta||'No details yet'})]),
+    el('div',{class:'row instr-only'},[
+      el('button',{class:'btn',type:'button',disabled:canWrite===false||!db,onclick:function(){ state.editing=null; go('entry'); },text:'Enter a practice test'}),
+      el('button',{class:'btn ghost',type:'button',disabled:canWrite===false||!db,onclick:openOfficialDialog,text:'Add official score'}),
+      el('button',{class:'btn ghost',type:'button',disabled:canWrite===false||!db,onclick:function(){openStudentDialog(s);},text:'Edit details'})
+    ])
+  ]));
+  if (s.notes) wrap.appendChild(el('p',{class:'muted',text:s.notes}));
+  var rows = scoreRowsForStudent(s.id);
+  var prac = rows.filter(function(r){return r.kind==='practice'&&r.counts;});
+  var off = rows.filter(function(r){return r.kind==='official';});
+  wrap.appendChild(el('div',{class:'grid-form',style:'grid-template-columns:repeat(auto-fill,minmax(300px,1fr))'},[
+    superCard('Practice superscore', prac, 'Full, timed practice tests only (' + prac.length + ').'),
+    superCard('Official superscore', off, off.length ? ('From ' + off.length + ' ACT test date' + (off.length===1?'':'s') + '.') : 'No official scores entered.')
+  ]));
+  wrap.appendChild(el('h2',{text:'Score history'}));
+  if (!rows.length) wrap.appendChild(el('p',{class:'muted',text: (window.AHA && AHA.isStudent()) ? 'No practice tests yet. Take one from ACT practice tests, or your instructor will add scores here.' : 'No tests yet. Use "Enter a practice test" to add the first one.'}));
+  else wrap.appendChild(historyTable(rows));
+  if (window.Topics) wrap.appendChild(window.Topics.studentSection(s.id));
+  if (window.Drills) wrap.appendChild(window.Drills.studentSection(s.id));
+  mainEl.appendChild(wrap);
+}
+function superCard(title, rows, note){
+  var sup = S.superscore(rows);
+  var b = sup.best;
+  return el('div',{class:'card stack',style:'gap:10px'},[
+    el('h3',{text:title}),
+    el('div',{class:'tiles',style:'grid-template-columns:repeat(4,1fr)'},[tile(sup.composite,'Composite',true), tile(b.E,'English'), tile(b.M,'Math'), tile(b.R,'Reading')]),
+    el('div',{class:'row note'},[ 'Best Science ', el('b',{text: b.S==null?'–':String(b.S)}), ' · Best STEM ', el('b',{text: sup.bestStem==null?'–':String(sup.bestStem)}), ' (shown beside the superscore, not in it)']),
+    el('p',{class:'note',style:'margin:0',text: rows.length ? note + ' Best E from ' + (sup.from.E||'–') + '; M from ' + (sup.from.M||'–') + '; R from ' + (sup.from.R||'–') + '.' : note})
+  ]);
+}
+function historyTable(rows){
+  var t = el('table',{},[el('thead',{},[el('tr',{},['Date','Test','E','M','R','S','Composite','STEM',''].map(function(h,i){return el('th',{class:i>=2&&i<=7?'num':null,text:h});}))])]);
+  var tb = el('tbody');
+  rows.forEach(function(r){
+    var tags = [];
+    if (r.kind==='official') tags.push(el('span',{class:'pill solid',text:'Official'}));
+    else {
+      if (!r.counts) tags.push(el('span',{class:'pill',text: r.sections && !(r.sections.indexOf('E')>=0&&r.sections.indexOf('M')>=0&&r.sections.indexOf('R')>=0) ? 'Partial' : 'Untimed'}));
+      if (r.timing==='extended') tags.push(el('span',{class:'pill',text:'Extended time'}));
+    }
+    var tr = el('tr',{class: r.kind==='practice' ? 'click' : null, tabindex: r.kind==='practice'?'0':null, onclick: r.kind==='practice' ? function(){ go('attempt', undefined, r.id); } : null,
+      onkeydown: r.kind==='practice' ? function(e){ if(e.key==='Enter') go('attempt', undefined, r.id); } : null},[
+      el('td',{text:fmtDate(r.date)}), el('td',{text: r.kind==='official' ? ('Official ACT' + (r.source==='Reported by student'?' (reported)':'')) : r.form}),
+      el('td',{class:'num',text:r.E==null?'–':r.E}), el('td',{class:'num',text:r.M==null?'–':r.M}), el('td',{class:'num',text:r.R==null?'–':r.R}), el('td',{class:'num',text:r.S==null?'–':r.S}),
+      el('td',{class:'num',style:'font-weight:700',text:r.C==null?'–':r.C}), el('td',{class:'num',text:r.STEM==null?'–':r.STEM}),
+      el('td',{},[el('div',{class:'row',style:'gap:4px;justify-content:flex-end'}, tags.concat(r.kind==='official' && canWrite!==false && db && !(window.AHA && AHA.isStudent()) ? [el('button',{class:'btn ghost small',type:'button',onclick:function(e){ e.stopPropagation(); deleteOfficial(r.id); },text:'Delete'})] : []))])
+    ]);
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  return el('div',{class:'table-wrap'},[t]);
+}
+function attemptTable(list, withStudent){
+  var t = el('table',{},[el('thead',{},[el('tr',{},(withStudent?['Student']:[]).concat(['Date','Form','Sections','Composite']).map(function(h){return el('th',{text:h,class:h==='Composite'?'num':null});}))])]);
+  var tb = el('tbody');
+  list.forEach(function(a){
+    var r = S.scoreAttempt(IDX, a); var st = studentById(a.studentId);
+    tb.appendChild(el('tr',{class:'click',tabindex:'0',onclick:function(){ go('attempt', a.studentId, a.id); },onkeydown:function(e){ if(e.key==='Enter') go('attempt', a.studentId, a.id); }},
+      (withStudent?[el('td',{text: st?st.name:'(deleted student)'})]:[]).concat([el('td',{text:fmtDate(a.date)}), el('td',{text:a.form}), el('td',{text:(a.sections||[]).join(' ')}), el('td',{class:'num',style:'font-weight:700',text:r.composite==null?'–':r.composite})])));
+  });
+  t.appendChild(tb); return el('div',{class:'table-wrap'},[t]);
+}
+
+/* ---------- attempt results ---------- */
+function missedBefore(a){
+  // items this student missed on OTHER attempts, keyed by shared key
+  var set = {};
+  attemptsFor(a.studentId).forEach(function(o){
+    if (o.id === a.id) return;
+    S.scoreAttempt(IDX, o).items.forEach(function(it){ if (it.shared && !it.right) set[it.shared] = (o.form + ' ' + it.sec + it.q); });
+  });
+  return set;
+}
+function renderAttempt(){
+  var a = attempts.filter(function(x){return x.id===state.attemptId;})[0];
+  var st = studentById(a.studentId);
+  var r = S.scoreAttempt(IDX, a);
+  var f = formOf(a.form);
+  var wrap = el('div',{class:'stack'});
+  wrap.appendChild(el('div',{class:'spread'},[
+    el('div',{class:'stack',style:'gap:4px'},[
+      el('button',{class:'btn ghost small',type:'button',style:'align-self:flex-start',onclick:function(){ go('student', a.studentId); },text:'← ' + (st?st.name:'Student')}),
+      el('h1',{text:(st?st.name+' · ':'') + a.form}),
+      el('span',{class:'muted',text:[fmtDate(a.date), f?f.title:null, a.timing==='extended'?'Extended time':(a.timing==='untimed'?'Untimed':'Timed'), a.setting].filter(Boolean).join(' · ')})
+    ]),
+    el('div',{class:'row'},[
+      el('button',{class:'btn',type:'button',onclick:function(){ go('report', a.studentId, a.id); },text:'Report'}),
+      el('button',{class:'btn ghost instr-only',type:'button',disabled:canWrite===false||!db,onclick:function(){ state.editing=a.id; go('entry', a.studentId); },text:'Edit answers'}),
+      el('button',{class:'btn ghost instr-only',type:'button',disabled:canWrite===false||!db,onclick:function(){ deleteAttempt(a); },text:'Delete'})
+    ])
+  ]));
+  if (a.notes) wrap.appendChild(el('p',{class:'note',text:'Proctor notes: ' + a.notes}));
+  if (!S.counts(a)) wrap.appendChild(el('p',{class:'note',text:'This attempt is partial or untimed, so it shows in history but does not count toward the practice superscore.'}));
+
+  // Scores
+  var tiles = [tile(r.composite,'Composite' + (r.compositePct?(' · '+ordinal(r.compositePct)+' pct'):''),true)];
+  S.SECS.forEach(function(s){ if (r.sections[s]) tiles.push(tile(r.sections[s].scale, secLabel(s) + ' · raw ' + r.sections[s].raw + '/' + r.sections[s].of + (r.sections[s].pct?(' · '+ordinal(r.sections[s].pct)+' pct'):''))); });
+  if (r.stem != null) tiles.push(tile(r.stem,'STEM' + (r.stemPct?(' · '+ordinal(r.stemPct)+' pct'):'')));
+  wrap.appendChild(el('div',{class:'tiles',style:'grid-template-columns:repeat(auto-fill,minmax(150px,1fr))'},tiles));
+
+  // ACT categories
+  wrap.appendChild(el('h2',{text:'ACT reporting categories'}));
+  var ct = el('table',{},[el('thead',{},[el('tr',{},['Section','Category','Correct','Percent',''].map(function(h,i){return el('th',{class:i===2||i===3?'num':null,text:h});}))])]);
+  var cb = el('tbody');
+  S.SECS.forEach(function(s){
+    if (!r.categories[s]) return;
+    var cats = r.categories[s].cats;
+    Object.keys(cats).sort().forEach(function(k){ cb.appendChild(catRow(secLabel(s), k, cats[k])); });
+    if (r.categories[s].mdl && r.categories[s].mdl.total) cb.appendChild(catRow(secLabel(s), 'MDL (modeling)', r.categories[s].mdl));
+  });
+  ct.appendChild(cb); wrap.appendChild(el('div',{class:'table-wrap'},[ct]));
+
+  // What to work on
+  wrap.appendChild(el('h2',{text:'What to work on'}));
+  wrap.appendChild(el('p',{class:'note',style:'margin:0',text:'Points lost on scored questions, by skill group and skill. A missed point counts toward the main skill only; the sub skill is listed beside the question.'}));
+  var mb = missedBefore(a);
+  S.SECS.forEach(function(s){
+    if (!r.skills[s]) return;
+    var groups = r.skills[s];
+    var names = Object.keys(groups).filter(function(g){return groups[g].lost>0;}).sort(function(x,y){return groups[y].lost-groups[x].lost;});
+    var box = el('div',{class:'card stack',style:'gap:10px'},[el('h3',{text: secLabel(s) + ' · ' + (r.sections[s].of - r.sections[s].raw) + ' points lost'})]);
+    if (!names.length) box.appendChild(el('p',{class:'muted',style:'margin:0',text:'No scored questions missed.'}));
+    var gwrap = el('div',{class:'groups'});
+    names.forEach(function(g){
+      var G = groups[g];
+      var gb = el('div',{},[el('div',{class:'group-head'},[el('b',{text:g}), el('span',{class:'note',text:G.lost + ' lost of ' + G.total})])]);
+      Object.keys(G.skills).filter(function(k){return G.skills[k].lost>0;}).sort(function(x,y){return G.skills[y].lost-G.skills[x].lost;}).forEach(function(k){
+        var K = G.skills[k];
+        gb.appendChild(el('div',{class:'skill-row'},[
+          el('span',{text:k}), el('span',{class:'num',style:'text-align:right;font-variant-numeric:tabular-nums',text:K.lost + ' of ' + K.total}),
+          el('div',{class:'bar','aria-hidden':'true'},[el('i',{style:'width:'+Math.round(100*K.lost/K.total)+'%'})]),
+          el('span',{class:'who',text: K.missed.map(function(m){ return 'Q' + m.q + (m.sub?' ('+m.sub+')':'') + (mb[m.shared]?' · missed before on '+mb[m.shared]:''); }).join('  ·  ')})
+        ]));
+      });
+      gwrap.appendChild(gb);
+    });
+    box.appendChild(gwrap);
+    var pr = r.practice.filter(function(p){return p.sec===s;});
+    if (pr.length) box.appendChild(el('p',{class:'note',style:'margin:0'},[el('span',{class:'pill',text:'Practice'}),' Missed on unscored questions (not in any percentage): ' + pr.map(function(p){return 'Q'+p.q+' '+p.main;}).join('; ')]));
+    wrap.appendChild(box);
+  });
+
+  // Self-assessment
+  wrap.appendChild(el('h2',{text:'Self-assessment'}));
+  var bt = el('table',{},[el('thead',{},[el('tr',{},['Section','Good guesses','Likely content gaps','Traps or slips','Rushed','Omitted'].map(function(h,i){return el('th',{class:i?'num':null,text:h});}))])]);
+  var bb = el('tbody');
+  S.SECS.forEach(function(s){ var x = r.sections[s]; if(!x) return; var b=x.buckets;
+    bb.appendChild(el('tr',{},[el('td',{text:secLabel(s)}),el('td',{class:'num',text:b.goodGuess}),el('td',{class:'num',text:b.contentGap}),el('td',{class:'num',text:b.trapSlip}),el('td',{class:'num',text:b.rushed}),el('td',{class:'num',text:b.omitted})]));
+  });
+  bt.appendChild(bb); wrap.appendChild(el('div',{class:'table-wrap'},[bt]));
+  wrap.appendChild(el('p',{class:'note',style:'margin:0',text:'Good guesses: marked ? and right. Likely content gaps: marked ? and wrong. Traps or slips: wrong with no mark. Rushed: marked #. Scored questions only.'}));
+
+  // Answer grid
+  wrap.appendChild(el('h2',{text:'Answers'}));
+  S.SECS.forEach(function(s){
+    if (!r.sections[s]) return;
+    var g = el('div',{class:'qgrid'});
+    r.items.filter(function(i){return i.sec===s;}).forEach(function(i){
+      g.appendChild(el('div',{class:'q'+(i.right?'':' wrong')+(i.scored?'':' prac')+(i.given?'':' empty'),title: (i.scored?'':'Practice item · ') + 'Answer ' + i.ans + (i.main?(' · '+i.main):'')},[
+        el('small',{text:i.q}), el('span',{text:(i.given||'–') + (i.mark||'')}), el('small',{text: i.right ? '✓' : i.ans})
+      ]));
+    });
+    wrap.appendChild(el('div',{},[el('h3',{text:secLabel(s)}), g]));
+  });
+  wrap.appendChild(el('p',{class:'note',text:'Heavy outline: missed. Dashed outline: practice item. The bottom line shows the correct answer when the student missed it.'}));
+  mainEl.appendChild(wrap);
+}
+function renderReport(){
+  var a = attempts.filter(function(x){return x.id===state.attemptId;})[0];
+  var st = studentById(a.studentId);
+  var bar = el('div',{class:'report-bar no-print'},[
+    el('button',{class:'btn ghost small',type:'button',onclick:function(){ go('attempt', a.studentId, a.id); },text:'← Back to results'}),
+    el('button',{class:'btn',type:'button',onclick:function(){ try { window.print(); } catch(e) { printNote.textContent = 'Printing is blocked here. Open the app in its own tab, then use your browser\'s Print command (Ctrl+P or Cmd+P).'; } },text:'Print or save as PDF'}),
+    el('span',{class:'note',id:'printNote',text:'Choose "Save as PDF" in the print dialog to email it.'})
+  ]);
+  var printNote = bar.querySelector('#printNote');
+  mainEl.appendChild(bar);
+  var doc = window.Report.build({ S:S, IDX:IDX, DATA:DATA, attempt:a, student:st, rows: st ? scoreRowsForStudent(st.id) : [], missedBefore: missedBefore(a) });
+  doc.style.marginTop = '14px';
+  mainEl.appendChild(doc);
+}
+function catRow(sec, name, c){
+  var p = c.total ? Math.round(100*c.right/c.total) : 0;
+  return el('tr',{},[el('td',{text:sec}),el('td',{text:name}),el('td',{class:'num',text:c.right+'/'+c.total}),el('td',{class:'num',text:p+'%'}),el('td',{},[el('div',{class:'bar','aria-hidden':'true'},[el('i',{style:'width:'+p+'%'})])])]);
+}
+function ordinal(n){ var s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+
+/* ---------- entry ---------- */
+var entryDraft = null;
+function renderEntry(){
+  var st = studentById(state.studentId);
+  var existing = state.editing ? attempts.filter(function(a){return a.id===state.editing;})[0] : null;
+  if (!entryDraft || entryDraft.key !== (state.editing || 'new:' + st.id)) {
+    entryDraft = { key: state.editing || 'new:' + st.id, form: existing ? existing.form : DATA.forms[0].code, date: existing ? existing.date : today(),
+      timing: existing ? existing.timing : (st.accommodations ? 'extended' : 'timed'), setting: existing ? existing.setting : 'In office',
+      sections: existing ? existing.sections.slice() : ['E','M','R','S'], text: {} , active: 'E', notes: existing ? (existing.notes || '') : ''};
+    if (existing) S.SECS.forEach(function(s){ var n = IDX.byForm[existing.form].items[s].length; entryDraft.text[s] = existing.responses && existing.responses[s] ? S.answersToString(existing.responses[s], n) : ''; });
+  }
+  var d = entryDraft;
+  var wrap = el('div',{class:'stack'});
+  wrap.appendChild(el('div',{class:'stack',style:'gap:4px'},[
+    el('button',{class:'btn ghost small',type:'button',style:'align-self:flex-start',onclick:function(){ entryDraft=null; go(existing?'attempt':'student', st.id, existing?existing.id:undefined); },text:'← Cancel'}),
+    el('h1',{text:(existing?'Edit answers · ':'Enter a practice test · ') + st.name})
+  ]));
+  var formSel = el('select',{id:'e_form',disabled: !!existing, onchange:function(e){ d.form=e.target.value; render(); }}, DATA.forms.map(function(f){ return el('option',{value:f.code,selected:f.code===d.form,text:f.code + ' · ' + f.title}); }));
+  wrap.appendChild(el('fieldset',{},[el('legend',{text:'Test'}), el('div',{class:'grid-form'},[
+    el('label',{},['Form', formSel]),
+    el('label',{},['Date taken', el('input',{id:'e_date',type:'date',value:d.date,onchange:function(e){d.date=e.target.value;}})]),
+    el('label',{},['Timing', el('select',{id:'e_timing',onchange:function(e){d.timing=e.target.value;}},[['timed','Timed'],['extended','Extended time'],['untimed','Untimed']].map(function(o){return el('option',{value:o[0],selected:o[0]===d.timing,text:o[1]});}))]),
+    el('label',{},['Setting', el('select',{id:'e_setting',onchange:function(e){d.setting=e.target.value;}},['In office','Proctored online','At home'].map(function(o){return el('option',{value:o,selected:o===d.setting,text:o});}))])
+  ]), el('div',{class:'row',style:'margin-top:10px'},[el('span',{class:'note',text:'Sections taken:'})].concat(S.SECS.map(function(s){
+    var cb = el('input',{type:'checkbox',id:'e_sec_'+s,checked:d.sections.indexOf(s)>=0,onchange:function(e){ if(e.target.checked){ if(d.sections.indexOf(s)<0) d.sections.push(s);} else d.sections=d.sections.filter(function(x){return x!==s;}); d.sections.sort(function(a,b){return S.SECS.indexOf(a)-S.SECS.indexOf(b);}); render(); }});
+    return el('label',{style:'flex-direction:row;align-items:center;gap:6px;color:var(--ink)'},[cb, secLabel(s)]);
+  })))]));
+  wrap.appendChild(el('p',{class:'note',style:'margin:0'},[(formOf(d.form) && formOf(d.form).choices ? 'Legacy form: Math has five choices (A–E, F–K). ' : '') + 'Type each section\'s answers in order. A–D or F–J both work for any question. Put ', el('code',{text:'?'}), ' after a guess, ', el('code',{text:'#'}), ' after a rushed answer, and ', el('code',{text:'-'}), ' for a blank. Spaces are ignored, so groups of five are fine: ', el('code',{text:'ABCDA G?HJ-F'})]));
+
+  var fx = IDX.byForm[d.form];
+  var allOk = true;
+  d.sections.forEach(function(s){
+    var items = fx.items[s];
+    var p = S.parseAnswerString(d.text[s] || '', items.length, isFive(d.form, s));
+    var complete = p.typed === items.length && !p.problems.length;
+    if (!complete) allOk = false;
+    var ta = el('textarea',{id:'e_ans_'+s,spellcheck:'false',autocomplete:'off','aria-label':secLabel(s)+' answers',placeholder:items.length + ' answers',oninput:function(e){ d.text[s]=e.target.value; updatePreview(s); }});
+    ta.value = d.text[s] || '';
+    var status = el('span',{class:'note',id:'e_status_'+s});
+    var grid = el('div',{class:'qgrid',id:'e_grid_'+s});
+    wrap.appendChild(el('fieldset',{},[el('legend',{text:secLabel(s) + ' · ' + items.length + ' questions (' + items.filter(function(i){return i.scored;}).length + ' scored)'}), ta, status, grid]));
+    setTimeout(function(){ updatePreview(s); }, 0);
+  });
+  var notesTa = el('textarea',{id:'e_notes',style:'font-family:var(--font-body);letter-spacing:0',placeholder:'How the student worked: pacing, focus, breaks, anything unusual. Shown on the report.',oninput:function(e){ d.notes=e.target.value; }});
+  notesTa.value = d.notes || '';
+  wrap.appendChild(el('fieldset',{},[el('legend',{text:'Proctor notes (optional)'}), notesTa]));
+  var saveBtn = el('button',{class:'btn',type:'button',id:'e_save',onclick:function(){ saveAttempt(existing); },text: existing ? 'Save changes' : 'Score and save'});
+  wrap.appendChild(el('div',{class:'row'},[saveBtn, el('span',{class:'note',id:'e_saveNote',text:'Every section needs exactly one answer or dash per question before it can be saved.'})]));
+  mainEl.appendChild(wrap);
+  setTimeout(refreshSave, 0);
+}
+function updatePreview(s){
+  var d = entryDraft; var items = IDX.byForm[d.form].items[s];
+  var p = S.parseAnswerString(d.text[s] || '', items.length, isFive(d.form, s));
+  var grid = document.getElementById('e_grid_'+s), status = document.getElementById('e_status_'+s);
+  if (!grid) return;
+  grid.textContent = '';
+  var right = 0, scoredRight = 0;
+  items.forEach(function(it, i){
+    var a = p.answers[i];
+    var ok = a && a.a === it.ans;
+    if (ok) { right++; if (it.scored) scoredRight++; }
+    grid.appendChild(el('div',{class:'q'+(a ? (ok?'':' wrong') : ' empty')+(it.scored?'':' prac')},[el('small',{text:it.q}), el('span',{text: a ? ((a.a||'–') + (a.m||'')) : '·'})]));
+  });
+  var msg = p.typed + ' of ' + items.length + ' typed';
+  if (p.typed === items.length) msg += ' · ' + scoredRight + ' scored correct';
+  if (p.problems.length) msg += ' · ' + p.problems.join(' ');
+  status.textContent = msg;
+  refreshSave();
+}
+function refreshSave(){
+  var d = entryDraft; var btn = document.getElementById('e_save'); if (!btn || !d) return;
+  var ok = d.sections.length > 0 && d.sections.every(function(s){ var n = IDX.byForm[d.form].items[s].length; var p = S.parseAnswerString(d.text[s]||'', n, isFive(d.form, s)); return p.typed === n && !p.problems.length; });
+  btn.disabled = !ok || canWrite === false || !db;
+}
+function saveAttempt(existing){
+  var d = entryDraft; var st = studentById(state.studentId);
+  var responses = {};
+  d.sections.forEach(function(s){
+    var items = IDX.byForm[d.form].items[s];
+    var p = S.parseAnswerString(d.text[s]||'', items.length, isFive(d.form, s));
+    responses[s] = {};
+    items.forEach(function(it, i){ var a = p.answers[i]; var o = {}; if (a.a) o.a = a.a; if (a.m) o.m = a.m; responses[s][String(it.q)] = o; });
+  });
+  var rec = { studentId: st.id, form: d.form, date: d.date, timing: d.timing, setting: d.setting, sections: d.sections.slice(), responses: responses, notes: (d.notes || '').trim(), dataVersion: DATA.version };
+  var r = S.scoreAttempt(IDX, rec);
+  rec.results = { composite: r.composite == null ? null : r.composite, stem: r.stem == null ? null : r.stem };
+  S.SECS.forEach(function(s){ if (r.sections[s]) rec.results[s] = { raw: r.sections[s].raw, scale: r.sections[s].scale }; });
+  var btn = document.getElementById('e_save'); btn.disabled = true; btn.textContent = 'Saving…';
+  var p;
+  if (existing) { rec.enteredAt = existing.enteredAt || new Date().toISOString(); rec.enteredBy = existing.enteredBy || null; rec.updatedAt = new Date().toISOString(); p = db.doc('attempts/' + existing.id).set(rec).then(function(){ return existing.id; }); }
+  else {
+    var ref = db.collection('attempts').doc(); rec.enteredAt = new Date().toISOString();
+    p = (user && user.id ? user.id() : Promise.resolve(null)).then(function(uid){ rec.enteredBy = uid || null; return ref.set(rec); }).then(function(){ return ref.id; });
+  }
+  p.then(function(id){ entryDraft = null; state.editing = null; go('attempt', st.id, id); })
+   .catch(function(e){ btn.disabled = false; btn.textContent = existing ? 'Save changes' : 'Score and save'; document.getElementById('e_saveNote').textContent = writeErr(e); });
+}
+function deleteAttempt(a){
+  confirmBox('Delete this practice test?', 'This removes the ' + a.form + ' attempt from ' + fmtDate(a.date) + ' and its answers for good.').then(function(yes){
+    if (!yes) return; db.doc('attempts/' + a.id).delete().then(function(){ go('student', a.studentId); }).catch(function(e){ flash(writeErr(e)); });
+  });
+}
+function deleteOfficial(id){
+  var o = officials.filter(function(x){return x.id===id;})[0];
+  confirmBox('Delete this official score?', 'This removes the ACT score from ' + fmtDate(o && o.date) + '.').then(function(yes){
+    if (!yes) return; db.doc('official/' + id).delete().catch(function(e){ flash(writeErr(e)); });
+  });
+}
+
+/* ---------- dialogs ---------- */
+var editingStudent = null;
+function openStudentDialog(s){
+  editingStudent = s && s.id ? s : null;
+  document.getElementById('studentDialogTitle').textContent = editingStudent ? 'Edit student' : 'Add student';
+  var v = editingStudent || {};
+  document.getElementById('f_name').value = v.name || '';
+  document.getElementById('f_grad').value = v.gradYear || '';
+  document.getElementById('f_school').value = v.school || '';
+  document.getElementById('f_instr').value = v.instructors || '';
+  document.getElementById('f_goal').value = v.goal || '';
+  document.getElementById('f_dates').value = v.testDates || '';
+  document.getElementById('f_accom').value = v.accommodations || '';
+  document.getElementById('f_notes').value = v.notes || '';
+  document.getElementById('studentDialog').showModal();
+}
+document.getElementById('addStudent').addEventListener('click', function(){ openStudentDialog(null); });
+document.getElementById('openBank').addEventListener('click', function(){ state.studentId = null; go('bank'); });
+document.getElementById('openDrills').addEventListener('click', function(){ state.studentId = null; go('drills'); });
+document.getElementById('openACT').addEventListener('click', function(){ state.studentId = null; go('actTests'); });
+document.getElementById('openTopics').addEventListener('click', function(){ state.studentId = null; go('topics'); });
+document.getElementById('openAccess').addEventListener('click', function(){ state.studentId = null; go('access'); });
+document.getElementById('openMine').addEventListener('click', function(){ go('student', window.AHA ? AHA.studentId : null); });
+document.getElementById('signOut').addEventListener('click', function(){ if (window.AHA) AHA.signOut(); });
+if (window.AHA) AHA.ready.then(function(a){ document.getElementById('whoAmI').textContent = a.email + (a.isStudent() ? '' : ' · instructor'); if (a.isStudent()) { state.view = 'student'; state.studentId = a.studentId; render(); } });
+document.getElementById('studentCancel').addEventListener('click', function(){ document.getElementById('studentDialog').close(); });
+document.getElementById('studentForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var rec = { name: document.getElementById('f_name').value.trim(), gradYear: num(document.getElementById('f_grad').value), school: document.getElementById('f_school').value.trim(),
+    instructors: document.getElementById('f_instr').value.trim(), goal: num(document.getElementById('f_goal').value), testDates: document.getElementById('f_dates').value.trim(),
+    accommodations: document.getElementById('f_accom').value.trim(), notes: document.getElementById('f_notes').value.trim(), active: true };
+  if (!rec.name) return;
+  var btn = document.getElementById('studentSave'); btn.disabled = true;
+  var p;
+  if (editingStudent) p = db.doc('students/' + editingStudent.id).set(Object.assign({}, rec, { createdAt: editingStudent.createdAt || new Date().toISOString() })).then(function(){ return editingStudent.id; });
+  else { var ref = db.collection('students').doc(); rec.createdAt = new Date().toISOString(); p = ref.set(rec).then(function(){ return ref.id; }); }
+  p.then(function(id){ btn.disabled = false; document.getElementById('studentDialog').close(); go('student', id); })
+   .catch(function(err){ btn.disabled = false; document.getElementById('studentDialog').close(); flash(writeErr(err)); });
+});
+function openOfficialDialog(){
+  ['o_E','o_M','o_R','o_S','o_W'].forEach(function(k){ document.getElementById(k).value=''; });
+  document.getElementById('o_date').value = '';
+  document.getElementById('officialDialog').showModal();
+}
+document.getElementById('officialCancel').addEventListener('click', function(){ document.getElementById('officialDialog').close(); });
+document.getElementById('officialForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  function sc(id){ var n = num(document.getElementById(id).value); return n != null && n >= 1 && n <= 36 ? n : null; }
+  var rec = { studentId: state.studentId, date: document.getElementById('o_date').value, E: sc('o_E'), M: sc('o_M'), R: sc('o_R'), S: sc('o_S'), W: num(document.getElementById('o_W').value), source: document.getElementById('o_src').value, enteredAt: new Date().toISOString() };
+  if (!rec.date) return;
+  db.collection('official').add(rec).then(function(){ document.getElementById('officialDialog').close(); render(); })
+    .catch(function(err){ document.getElementById('officialDialog').close(); flash(writeErr(err)); });
+});
+})();
+</script>
+</body>
+</html>
