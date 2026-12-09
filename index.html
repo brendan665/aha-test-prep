@@ -357,7 +357,14 @@ fetch('testdata.json').then(function(r){ return r.json(); }).then(function(d){
   DATA = d; IDX = S.indexData(d);
   document.getElementById('dataNote').textContent = d.forms.length + ' forms · ' + d.items.length + ' questions · data ' + d.version;
   render();
-}).catch(function(){ mainEl.textContent = 'The test data file did not load. Reload the page to try again.'; });
+}).catch(function(){
+  if (window.AHA) AHA.ready.then(function(a){   /* website: no content loaded yet */
+    document.getElementById('dataNote').textContent = 'Test content not loaded yet';
+    if (a.isInstructor()) { state.view = 'access'; render(); }
+    else mainEl.textContent = 'The site isn’t ready yet. Check back soon, or ask your AH&A instructor.';
+  });
+  else mainEl.textContent = 'The test data file did not load. Reload the page to try again.';
+});
 
 var timer = setTimeout(function(){ if(!loaded.students){ state.slow = true; render(); } }, 10000);
 Promise.all([window.claude ? window.claude.use('db') : null, window.claude ? window.claude.use('user') : null]).then(function(r){
@@ -399,6 +406,7 @@ function go(view, studentId, attemptId){
 function render(){
   renderList();
   document.getElementById('addStudent').disabled = canWrite === false || !db;
+  if (window.Admin && window.Admin.isView(state.view)) { mainEl.textContent = ''; window.Admin.render(state.view, mainEl); return; }   /* website: works before the test content is loaded */
   if (!DATA) return;
   mainEl.textContent = '';
   if (state.noDb) mainEl.appendChild(el('div',{class:'banner',text:'Saved students and tests are not available in this view. Sign in to claude.ai and open the app from its link.'}));

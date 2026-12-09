@@ -22,6 +22,7 @@
     subscribe();
     var wrap = el('div', { class: 'stack' });
     wrap.appendChild(el('h1', { text: 'People and access' }));
+    if (!root.DATA_LOADED_CHECK && document.getElementById('dataNote') && /not loaded/.test(document.getElementById('dataNote').textContent)) wrap.appendChild(el('div', { class: 'banner', text: 'The test content isn’t loaded yet. Load the content zip under Site content below, then reload the page.' }));
     wrap.appendChild(el('p', { class: 'muted', text: 'Only invited email addresses can sign in. A student sees only their own page: their topics, drills, ACT practice tests and scores.' }));
     // invite form
     var email = el('input', { type: 'email', placeholder: 'name@example.com', 'aria-label': 'Email address', style: 'min-width:240px' });
