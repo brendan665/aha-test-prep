@@ -36,9 +36,16 @@
   function isACT(it) { return it && it.program === 'ACT'; }
   function letterOf(it, k) { return it && it.letters ? it.letters['ABCD'.indexOf(k)] || k : k; }
   var EXTRA_SUBS = { Modifiers: ['Modifier placement'], Transitions: ['No transition needed'] };
+  /* ACT sub-topics from the Dec 2026 English topic scan → their parent ACT topic */
+  var PARENT = { 'Paired constructions': 'Comparisons and parallelism', 'Commonly confused words': 'Precise word choice' };
   /* "Why I missed it" (Dec 4): sub-skill keys are "Group › Sub-skill". */
   var WHY = [['rule', 'I didn’t know this rule'], ['spot', 'I knew the rule but didn’t spot it here'], ['skill', 'It’s a different skill (pick the tab above)'], ['rushed', 'Rushed or misread']];
   function keyOf(it) { return it.group + ' › ' + it.primary; }
+  /* topic-scan labels and word pairs for feedback, e.g. " Who vs. whom; word pair: lead/led." */
+  function labelText(it) {
+    var b = []; (it.labels || []).forEach(function (t) { if (t.label && b.indexOf(t.label) < 0) b.push(t.label); if (t.pair && /\//.test(t.pair) && t.topic === 'Commonly confused words') b.push('Word pair: ' + t.pair); });
+    return b.length ? ' ' + b.join('; ') + '.' : '';
+  }
   function subOf(key) { return String(key || '').split(' › ')[1] || key; }
   function groupOfKey(key) { return String(key || '').split(' › ')[0]; }
   function findKey(sub, section, prefer) {
@@ -194,6 +201,9 @@
     else if (B.useSAT === false || B.diffs.indexOf(it.ahaDifficulty) < 0) return false;
     if (B.section === 'Math' && B.fmt && it.format !== B.fmt) return false;
     if (it.primary === sub) return true;
+    /* Dec 11: an ACT question under a sub-topic (Paired constructions, Commonly confused words) also counts for its parent topic;
+       an "equal" question (two tags, half and half) matches its second tag without the secondary box */
+    if (isACT(it) && (PARENT[it.primary] === sub || (it.equal && (it.secondary === sub || PARENT[it.secondary] === sub)))) return true;
     return B.withSecondary && it.secondary === sub;
   }
   function excluded(B) {
@@ -603,13 +613,17 @@
     asgs.forEach(function (a) {
       a.items.forEach(function (q) {
         var it = item(q); if (!it) return;
-        var r = (a.responses || {})[q], ck = countKey(it, r), gname = groupOfKey(ck), sname = subOf(ck);
-        var k = sname + '|' + gname;
-        if (!by[k]) by[k] = { sub: sname, group: gname, section: secOf(it), n: 0, right: 0, last: '', pending: 0, taps: 0 };
-        if (r && !r.ok && r.why && !r.whyConfirmed) by[k].pending++;
-        if (r && r.rt) by[k].taps++;
-        by[k].n++; if (r && r.ok) by[k].right++;
-        var d = (a.finishedAt || '').slice(0, 10); if (d > by[k].last) by[k].last = d;
+        var r = (a.responses || {})[q], ck = countKey(it, r), keys = [ck];
+        /* Dec 11: an "equal" ACT question (two tags, half and half) counts under both, unless the instructor confirmed one */
+        if (it.equal && !(r && r.whyConfirmed) && it.secondary && it.secondary !== 'None') { var k2 = findKey(it.secondary, secOf(it), it.group); if (k2 && k2 !== ck) keys.push(k2); }
+        keys.forEach(function (kk) {
+          var gname = groupOfKey(kk), sname = subOf(kk), k = sname + '|' + gname;
+          if (!by[k]) by[k] = { sub: sname, group: gname, section: secOf(it), n: 0, right: 0, last: '', pending: 0, taps: 0 };
+          if (r && !r.ok && r.why && !r.whyConfirmed) by[k].pending++;
+          if (r && r.rt) by[k].taps++;
+          by[k].n++; if (r && r.ok) by[k].right++;
+          var d = (a.finishedAt || '').slice(0, 10); if (d > by[k].last) by[k].last = d;
+        });
       });
     });
     var order = {}; ['RW', 'Math'].forEach(function (s, si) { groupsFor(s).forEach(function (g, gi) { g.subskills.forEach(function (x, xi) { order[g.group + '|' + x] = si * 1e4 + gi * 100 + xi; }); }); });
@@ -711,7 +725,7 @@
           el('p', { style: 'margin:0 0 8px;font-weight:700', text: r.a == null || String(r.a).trim() === '' ? 'Not answered. The answer is ' + ans + '.' : ok ? 'Right.' : 'Not quite. The answer is ' + ans + '.' }),
           !ok ? el('div', { class: 'row', style: 'margin:0 0 8px' }, [el('button', { type: 'button', class: 'btn ghost small', onclick: function () { openWhy(q); }, text: r.why ? 'Why I missed it · ' + subOf(r.why.sub) : 'Why I missed it' }),
             r.whyConfirmed ? el('span', { class: 'note', text: 'Instructor: counted under ' + subOf(r.whyConfirmed.sub) }) : r.why ? el('span', { class: 'note', text: 'Waiting for your instructor to confirm' }) : null]) : null,
-          isACT(it) ? el('p', { class: 'note', style: 'margin:0', text: 'ACT does not publish explanations. Sub-skill: ' + it.primary + (it.secondary && it.secondary !== 'None' ? ' (also ' + it.secondary + ')' : '') + '.' }) : parts.rich(it.rationale)]));
+          isACT(it) ? el('p', { class: 'note', style: 'margin:0', text: 'ACT does not publish explanations. Sub-skill: ' + it.primary + (it.secondary && it.secondary !== 'None' ? (it.equal ? ' and ' : ' (also ') + it.secondary + (it.equal ? '' : ')') : '') + '.' + labelText(it) }) : parts.rich(it.rationale)]));
       } else if (PL.review && !canSeeAnswers()) {
         qcol.appendChild(el('p', { class: 'note', text: 'Answers and explanations open after your instructor reviews this drill.' }));
       }
@@ -1006,7 +1020,7 @@
     b.useSAT = o.useSAT !== false; b.useACT = o.section === 'RW' && !!o.useACT; b.excludeOtherSets = false;
     return pickItems(b);
   }
-  function available4(o) { var b = freshBuilder({ section: o.section, subs: o.subs, forStudent: o.forStudent || '' }); b.useSAT = o.useSAT !== false; b.useACT = o.section === 'RW' && !!o.useACT; return available(b, excluded(b)).length; }
+  function available4(o) { var b = freshBuilder({ section: o.section, subs: o.subs, forStudent: o.forStudent || '' }); b.useSAT = o.useSAT !== false; b.useACT = o.section === 'RW' && !!o.useACT; b.withSecondary = !!o.withSecondary; return available(b, excluded(b)).length; }
   root.Drills = { init: function (ctx) { C = ctx; }, render: render, studentSection: section, pickFor: pickFor, availableFor: available4, play: function (id) { startPlay(id); },
     results: function (id) { nav('drillResults', { assignmentId: id }); }, scoreOf: function (a) { return scoreOf(a); }, answeredCount: function (a) { return answeredCount(a); },
     ready: function () { return !!BANK() && (!root.ACTItems || root.ACTItems.ready()); }, load: function (cb) { if (root.SATBank) root.SATBank.whenLoaded(function () { if (root.ACTItems) root.ACTItems.load().then(cb, cb); else cb(); }); }, isView: function (v) { return /^drill/.test(v); },

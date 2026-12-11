@@ -8,12 +8,17 @@
    excerpt (bool), source (label). choices and answer use A–D internally.
    Dec 7 (Brendan): the 144 untagged legacy English questions (ACT-only topics: Writer's goal, Redundancy, Precise word choice …) come
    in too, as group 'ACT' with their ACT topic as the primary (key "ACT › Writer's goal/Objectives", the same key as their lesson page),
-   so ACT-only topics can be assigned and drilled. They always show the full passage. */
+   so ACT-only topics can be assigned and drilled. They always show the full passage.
+   Dec 11: topic-scan tags (testdata `drill`, `etags`): Relative pronouns, Paired constructions and Commonly confused words are ACT-only
+   topics (group 'ACT') shown with the excerpt; `equal` (Brendan's "half and half") counts a question under both its tags; `labels` keeps
+   the scan's rows (label, word pair, weight) for feedback. */
 (function (root) {
   'use strict';
   var FORMS = ['B04', 'Z04', 'F11', 'Z14'];
   var items = null, byId = {}, loading = null;
   var FULL_GROUPS = ['Transitions', 'ACT only', 'ACT'];
+  /* Dec 11: the ACT-only grammar topics from the topic scan read like the other grammar topics, so they show the excerpt */
+  var EXCERPT_SUBS = ['Relative pronouns', 'Paired constructions', 'Commonly confused words'];
 
   function sentences(p) {
     /* split a paragraph into sentences; markers ⟦…⟧ stay with their words */
@@ -65,14 +70,15 @@
     var list = [];
     td.items.forEach(function (i) {
       if (i.sec !== 'E' || FORMS.indexOf(i.form) < 0) return;
-      var tag0 = i.aha || (i.main ? { group: 'ACT', sub: i.main, sec2: null, flags: [] } : null); if (!tag0) return;
+      /* Dec 11: `drill` (ACT English topic scan, Review Sheet "ACT-E topic tags") takes the place of `aha` where present */
+      var tag0 = i.drill || i.aha || (i.main ? { group: 'ACT', sub: i.main, sec2: null, flags: [] } : null); if (!tag0) return;
       var F = forms[i.form]; if (!F) return;
       var E = F.sections.E, q = E.questions.filter(function (x) { return x.n === i.q; })[0]; if (!q) return;
       var pas = E.passages.filter(function (p) { return p.label === q.passage; })[0]; if (!pas) return;
       var paras = paragraphs(pas), tag = '⟦u' + i.q + '⟧', box = '⟦a' + i.q + '⟧', fix = fixer(td, F, i.form);
       var full = paras.map(function (p) { return (p.label ? '[' + p.label + '] ' : '') + shown(p.text, i.q, fix); }).join('\n\n');
       var where = -1; paras.forEach(function (p, k) { if (where < 0 && (p.text.indexOf(tag) >= 0 || p.text.indexOf(box) >= 0)) where = k; });
-      var wantFull = FULL_GROUPS.indexOf(tag0.group) >= 0 || where < 0 || !/⟦u/.test(paras[where].text.slice(paras[where].text.indexOf(tag))) ||
+      var wantFull = (FULL_GROUPS.indexOf(tag0.group) >= 0 && EXCERPT_SUBS.indexOf(tag0.sub) < 0) || where < 0 || !/⟦u/.test(paras[where].text.slice(paras[where].text.indexOf(tag))) ||
         /paragraph|essay|passage|sentence\s+\d|placed|placement|added|deleted|delete the preceding|following sentence/i.test((q.stem || '') + ' ' + (q.note || ''));
       var excerpt = '';
       if (!wantFull) {
@@ -90,7 +96,7 @@
       var stem = (q.note ? q.note + '\n\n' : '') + (q.stem || '');
       var id = i.form + '-E' + (i.q < 10 ? '0' : '') + i.q;
       var it = { id: id, program: 'ACT', source: 'ACT legacy form', form: i.form, sec: 'E', q: i.q, section: 'RW', group: tag0.group, primary: tag0.sub,
-        secondary: tag0.sec2 || 'None', flags: tag0.flags || [], tagged: !!i.aha, ahaDifficulty: 'ACT', format: 'MC', letters: L,
+        secondary: tag0.sec2 || 'None', flags: tag0.flags || [], tagged: !!(i.aha || i.drill), equal: !!tag0.equal, labels: i.etags || [], ahaDifficulty: 'ACT', format: 'MC', letters: L,
         choices: choices, answer: 'ABCD'[L.indexOf(i.ans)], stem: stem, stimulus: wantFull ? full : excerpt, full: full, excerpt: !wantFull,
         title: pas.title || '', actTopic: i.main, rationale: '', stemAdded: !!q.stemAdded,
         sourceLabel: 'ACT Form ' + i.form + ' · English · Passage ' + q.passage + ', question ' + i.q + ' · legacy' };

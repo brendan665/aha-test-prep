@@ -23,6 +23,9 @@
   var LEGACY = ['B04', 'Z04', 'F11', 'Z14'];
   /* AH&A sub-skills added for ACT (Review Sheet, AH&A skills tab, Dec 4); not in the SAT bank's taxonomy. */
   var EXTRA = { Modifiers: ['Modifier placement'], Transitions: ['No transition needed'] };
+  /* ACT English topic scan (Dec 2026): Relative pronouns (ACT only, with labels) and two sub-topics shown under their parent topic */
+  var NEWT = ['Relative pronouns', 'Paired constructions', 'Commonly confused words'];
+  var LABELS = { 'Relative pronouns': ['Who vs. whom', 'Person vs. thing', 'That vs. which and commas', 'Subordinating words', 'Whose vs. who\'s'] };
 
   function el(t, a, k) { return C.el(t, a, k); }
   function writable() { return C.canWrite() !== false && !!C.db(); }
@@ -74,7 +77,11 @@
   function actCounts() {
     var d = C.data(), c = {};
     if (d) d.items.forEach(function (i) { if (LEGACY.indexOf(i.form) >= 0 && i.main) { var k = i.sec + '|' + i.main; c[k] = (c[k] || 0) + 1; }
-      if (LEGACY.indexOf(i.form) >= 0 && i.aha) { var a = 'aha|' + i.aha.group + ' › ' + i.aha.sub; c[a] = (c[a] || 0) + 1; } });
+      if (LEGACY.indexOf(i.form) >= 0 && i.aha) { var a = 'aha|' + i.aha.group + ' › ' + i.aha.sub; c[a] = (c[a] || 0) + 1; }
+      /* Dec 11: topic-scan tags (etags) count for the three new ACT-only topics, and their labels for the label note */
+      if (LEGACY.indexOf(i.form) >= 0 && i.etags) { var seen = {}; i.etags.forEach(function (t) { if (NEWT.indexOf(t.topic) < 0) return;
+        if (!seen[t.topic]) { seen[t.topic] = 1; c['E|' + t.topic] = (c['E|' + t.topic] || 0) + 1; }
+        if (t.label) { var lk = 'lab|' + t.topic + '|' + t.label; c[lk] = (c[lk] || 0) + 1; } }); } });
     return c;
   }
   function actTopicsFor(key) { return Object.keys(XWALK).filter(function (t) { return XWALK[t].indexOf(key) >= 0; }); }
@@ -147,14 +154,18 @@
       only.forEach(function (t) {
         var key = 'ACT › ' + t, sec = topicSec(t); shown++;
         var shared = XWALK[t] ? XWALK[t].map(function (k) { return k.split(' › ')[1]; }).join('; ') : '';
-        body.appendChild(el('tr', {}, [el('td', { style: 'padding-left:28px' }, [t, shared ? el('div', { class: 'note', text: 'SAT match: ' + shared }) : null]), lessonCell(key), el('td', { class: 'num muted', text: '—' }),
+        var par = topicParent(t), labs = (LABELS[t] || []).map(function (x) { return x + ' (' + (act['lab|' + t + '|' + x] || 0) + ')'; }).join(' · ');
+        body.appendChild(el('tr', {}, [el('td', { style: 'padding-left:' + (par ? 48 : 28) + 'px' }, [par ? el('span', { class: 'muted', 'aria-hidden': 'true', text: '↳ ' }) : null, t,
+          par ? el('div', { class: 'note', text: 'Part of ' + par }) : null, labs ? el('div', { class: 'note', text: 'Labels: ' + labs }) : null,
+          shared ? el('div', { class: 'note', text: 'SAT match: ' + shared }) : null]), lessonCell(key), el('td', { class: 'num muted', text: '—' }),
           el('td', { class: 'muted', text: (act[sec + '|' + t] || 0) + ' legacy questions' }), openBtn(key, t, 'ACT only', 'ACT')]));
       });
     }
     main.appendChild(el('div', { style: 'overflow-x:auto' }, [tbl]));
     if (!shown) main.appendChild(el('p', { class: 'muted', text: 'No topic matches that search.' }));
-    main.appendChild(el('p', { class: 'note', text: 'ACT questions come from the legacy forms (B04, Z04, F11, Z14); the enhanced forms are kept for full practice tests. “Tagged” counts ACT English questions tagged to that AH&A sub-skill (Review Sheet, confirmed Dec 4); the ACT topic counts in brackets are by ACT topic. ACT Math, Reading and Science are not tagged to AH&A sub-skills yet.' }));
+    main.appendChild(el('p', { class: 'note', text: 'ACT questions come from the legacy forms (B04, Z04, F11, Z14); the enhanced forms are kept for full practice tests. “Tagged” counts ACT English questions tagged to that AH&A sub-skill (Review Sheet, confirmed Dec 4); the ACT topic counts in brackets are by ACT topic. ACT Math, Reading and Science are not tagged to AH&A sub-skills yet. Relative pronouns, Paired constructions and Commonly confused words come from the Dec 2026 English topic scan (Review Sheet, “ACT-E topic tags”).' }));
   }
+  function topicParent(t) { var d = C.data(); var s = d && d.skills.filter(function (k) { return k.skill === t; })[0]; return s && s.parent ? s.parent : ''; }
   function topicSec(t) { var d = C.data(); var s = d && d.skills.filter(function (k) { return k.skill === t; })[0]; return s ? s.sec : 'E'; }
   function actOnly(tab) {
     var d = C.data(); if (!d) return [];
@@ -333,7 +344,7 @@
   function secFor(l) { return l.section === 'Math' ? 'Math' : 'RW'; }
   /* Dec 7: ACT-only English topics drill from the ACT questions labeled with that topic (actdrill.js, group 'ACT') */
   function actOnlyLesson(l) { return (l.subs || []).length > 0 && l.subs.every(function (k) { return k.indexOf('ACT › ') === 0; }); }
-  function actDrillable(key) { var t = key.slice(6); return !!(root.ACTItems && root.ACTItems.all().some(function (it) { return it.group === 'ACT' && it.primary === t; })); }
+  function actDrillable(key) { var t = key.slice(6); return !!(root.ACTItems && root.ACTItems.all().some(function (it) { return it.group === 'ACT' && (it.primary === t || topicParent(it.primary) === t); })); }
   function subNames(l) { return (l.subs || []).map(function (k) { return k.split(' › ')[1]; }); }
 
   function assignDialog(l, preStudents) {
