@@ -1,6 +1,6 @@
 /* ACT questions for drills (Dec 2026): legacy ACT English questions tagged to AH&A sub-skills (testdata.json `aha`, Review Sheet
    "ACT-E legacy tags", confirmed Dec 4) shaped like question-bank items, so drills.js can pick, play and score them with SAT questions.
-   ID: <form>-E<nn> (e.g. B04-E11). Legacy forms only (B04, Z04, F11, Z14); the enhanced forms stay for full practice tests.
+   ID: <form>-E<nn> (e.g. B04-E11). Legacy forms only (B04, Z04, F11, Z14, and the English sections of H31 and Z18); the enhanced forms stay for full practice tests.
    Context (Brendan, Dec 4): grammar questions show the underlined sentence plus one sentence before and after; Transitions, ACT-only
    (Production of Writing) questions and questions about a whole paragraph or essay show the full passage. Only the question's own
    underline shows; the passage's other underlines and numbers are hidden (approved with the Dec 4 screen drafts).
@@ -14,7 +14,7 @@
    the scan's rows (label, word pair, weight) for feedback. */
 (function (root) {
   'use strict';
-  var FORMS = ['B04', 'Z04', 'F11', 'Z14'];
+  var FORMS = ['B04', 'Z04', 'F11', 'Z14', 'H31', 'Z18'];   /* H31, Z18 (English only) added Dec 14 */
   var items = null, byId = {}, loading = null;
   var FULL_GROUPS = ['Transitions', 'ACT only', 'ACT'];
   /* Dec 11: the ACT-only grammar topics from the topic scan read like the other grammar topics, so they show the excerpt */

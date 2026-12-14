@@ -76,7 +76,8 @@
   function indexData(data) {
     var byForm = {};
     data.forms.forEach(function (f) { byForm[f.code] = { form: f, items: { E: [], M: [], R: [], S: [] } }; });
-    data.items.forEach(function (it) { byForm[it.form].items[it.sec].push(it); });
+    /* Dec 14: items of a form with no forms entry (H31, Z18: English only, for topic drills) are not part of any full test */
+    data.items.forEach(function (it) { if (byForm[it.form]) byForm[it.form].items[it.sec].push(it); });
     Object.keys(byForm).forEach(function (k) {
       SECS.forEach(function (s) { byForm[k].items[s].sort(function (a, b) { return a.q - b.q; }); });
     });
