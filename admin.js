@@ -18,6 +18,26 @@
   }
   function studentName(id) { var s = C.students().filter(function (x) { return x.id === id; })[0]; return s ? s.name : (id ? '(removed student)' : ''); }
 
+  /* "Send invite": opens a ready-made email in the instructor's Gmail (the site can't send email itself on the free Firebase plan) */
+  function inviteMailUrl(em, role, name) {
+    var site = location.origin + location.pathname, first = String(name || '').split(' ')[0];
+    var body = (first ? 'Hi ' + first + ',' : 'Hi,') + '\n\n' +
+      (role === 'student' ? 'You’re set up on AH&A Test Prep, where you’ll find your assigned drills, ACT practice tests and scores.'
+                          : 'You’re set up as an instructor on AH&A Test Prep.') + '\n\n' +
+      'To sign in:\n' +
+      '1. Go to ' + site + '\n' +
+      '2. Sign in with this email address: ' + em + '\n' +
+      '   - If it’s a Google or Gmail address, choose “Sign in with Google.”\n' +
+      '   - Otherwise, type the address and choose “Email me a sign-in link,” then click the link in that email (check your spam folder if it doesn’t arrive within a minute). Open the link on the same device.\n\n' +
+      'There’s no password to set up, and you’ll stay signed in on that browser.\n\n' +
+      'Let me know if you run into any trouble.\n';
+    return 'https://mail.google.com/mail/?view=cm&fs=1&authuser=' + encodeURIComponent(root.AHA.email || '') + '&to=' + encodeURIComponent(em) +
+      '&su=' + encodeURIComponent('Your AH&A Test Prep login') + '&body=' + encodeURIComponent(body);
+  }
+  function sendInviteBtn(em, role, name) {
+    return el('a', { class: 'btn ghost small', href: inviteMailUrl(em, role, name), target: '_blank', rel: 'noopener', text: 'Send invite', title: 'Opens a ready-made invitation email in Gmail' });
+  }
+
   function render(view, main) {
     subscribe();
     var wrap = el('div', { class: 'stack' });
@@ -38,7 +58,7 @@
       btn.disabled = true;
       fs().collection('invites').doc(em).set(rec).then(function () {
         btn.disabled = false; email.value = '';
-        note.textContent = 'Invited ' + em + '. Send them the site address; they sign in with Google or an emailed link using this address.';
+        C.flash('Invited ' + em + '. Click Send invite next to their address to email them the site address and how to sign in.');
       }, function (e) { btn.disabled = false; note.textContent = 'Couldn’t save the invite (' + (e.code || e) + ').'; });
     } });
     wrap.appendChild(el('div', { class: 'card stack', style: 'gap:10px' }, [el('h2', { text: 'Invite someone' }),
@@ -57,7 +77,7 @@
         el('td', { text: rl === 'student' ? 'Student' : 'Instructor' }),
         el('td', { text: rl === 'student' ? studentName(sid) : '' }),
         el('td', { class: 'note', text: u ? 'Signed in ' + String(u.createdAt || '').slice(0, 10) : 'Invited ' + String(i.invitedAt || '').slice(0, 10) + ', not signed in yet' }),
-        el('td', {}, [r.email === root.AHA.email ? el('span', { class: 'note', text: 'You' }) : el('button', { class: 'btn ghost small', type: 'button', text: 'Remove access', onclick: function () {
+        el('td', { style: 'white-space:nowrap' }, [!u && i ? sendInviteBtn(r.email, rl, i.name) : null, ' ', r.email === root.AHA.email ? el('span', { class: 'note', text: 'You' }) : el('button', { class: 'btn ghost small', type: 'button', text: 'Remove access', onclick: function () {
           C.confirmBox('Remove access for ' + r.email + '?', 'They’re signed out of the site the next time it checks. Their student record, drills and scores stay.', 'Remove access', 'Keep').then(function (y) {
             if (!y) return;
             var ps = [];
