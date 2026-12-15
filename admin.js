@@ -35,7 +35,7 @@
       '&su=' + encodeURIComponent('Your AH&A Test Prep login') + '&body=' + encodeURIComponent(body);
   }
   function sendInviteBtn(em, role, name) {
-    return el('a', { class: 'btn ghost small', href: inviteMailUrl(em, role, name), target: '_blank', rel: 'noopener', text: 'Send invite', title: 'Opens a ready-made invitation email in Gmail' });
+    return el('a', { class: 'btn ghost small', href: inviteMailUrl(em, role, name), target: '_blank', rel: 'noopener', text: 'Send invite', title: 'Opens a ready-made invitation email in Gmail', style: 'text-decoration:none' });
   }
 
   function render(view, main) {

@@ -8,6 +8,10 @@
              ptype: '', study: false, cvc: false, mid: false, aud: false, quo: false, tpl: '', stance: '', weaken: false,
              sortKey: 'group', sortDir: 1, pos: 0, picked: {}, checked: {} };
   var container = null;
+  /* Dec 15: students browse the bank too, with College Board's own headings (domain, skill, difficulty) and none of AH&A's tags;
+     O.hide holds the questions in their unfinished assigned drills, which stay out of the bank until the drill is done. */
+  var O = { student: false, hide: {} };
+  var so = { domain: '', skill: '', diff: '' };
 
   function el(tag, attrs, kids) {
     var n = document.createElement(tag);
@@ -168,7 +172,45 @@
     TAX().forEach(function (g) { if ((!st.domain || g.cbDomain === st.domain || dg.indexOf(g.group) >= 0) && (!st.group || st.group === g.group)) g.subskills.forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); }); });
     return out;
   }
+  function cbOrder() {   /* College Board domains and skills in bank order (the AH&A taxonomy follows College Board's domains) */
+    var d = [], k = {};
+    BANK.items.forEach(function (it) { if ((it.section || 'RW') !== st.section) return; if (d.indexOf(it.cbDomain) < 0) d.push(it.cbDomain); k[it.cbDomain] = k[it.cbDomain] || []; if (k[it.cbDomain].indexOf(it.cbSkill) < 0) k[it.cbDomain].push(it.cbSkill); });
+    return { domains: d, skills: k };
+  }
+  function filteredStudent() {
+    var q = st.q.trim().toLowerCase(), cb = cbOrder(), D = { Easy: 1, Medium: 2, Hard: 3 };
+    return BANK.items.filter(function (it) {
+      if ((it.section || 'RW') !== st.section || O.hide[it.id]) return false;
+      if (so.domain && it.cbDomain !== so.domain) return false;
+      if (so.skill && it.cbSkill !== so.skill) return false;
+      if (so.diff && it.cbDifficulty !== so.diff) return false;
+      if (q) {
+        var hay = (it.id + ' ' + figText(it) + ' ' + plain(it.stimulus) + ' ' + plain(it.stem) + ' ' + Object.keys(it.choices).map(function (k) { return plain(it.choices[k]); }).join(' ')).toLowerCase().replace(/\s+/g, ' ');
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      var x = cb.domains.indexOf(a.cbDomain) * 1000 + cb.skills[a.cbDomain].indexOf(a.cbSkill) * 10 + (D[a.cbDifficulty] || 0),
+          y = cb.domains.indexOf(b.cbDomain) * 1000 + cb.skills[b.cbDomain].indexOf(b.cbSkill) * 10 + (D[b.cbDifficulty] || 0);
+      return x - y || a.exportPosition - b.exportPosition;
+    });
+  }
+  function filterBarStudent() {
+    var cb = cbOrder();
+    if (so.domain && cb.domains.indexOf(so.domain) < 0) so.domain = '';
+    var skills = so.domain ? cb.skills[so.domain] : [].concat.apply([], cb.domains.map(function (d) { return cb.skills[d]; }));
+    if (so.skill && skills.indexOf(so.skill) < 0) so.skill = '';
+    function sel(label, key, opts) {
+      return el('label', {}, [label, el('select', { onchange: function (e) { so[key] = e.target.value; st.pos = 0; redraw(); } },
+        [el('option', { value: '', text: 'All', selected: !so[key] })].concat(opts.map(function (o) { return el('option', { value: o, text: o, selected: o === so[key] }); })))]);
+    }
+    var search = el('input', { type: 'search', placeholder: 'Words or a question ID', value: st.q,
+      oninput: function (e) { st.q = e.target.value; st.pos = 0; clearTimeout(search._t); search._t = setTimeout(redraw, 250); } });
+    search.id = 'qb-search';
+    return el('div', { class: 'qb-filters' }, [sel('Domain', 'domain', cb.domains), sel('Skill', 'skill', skills), sel('Difficulty', 'diff', ['Easy', 'Medium', 'Hard']), el('label', {}, ['Search', search])]);
+  }
   function filtered() {
+    if (O.student) return filteredStudent();
     var q = st.q.trim().toLowerCase();
     var list = BANK.items.filter(function (it) {
       if ((it.section || 'RW') !== st.section) return false;
@@ -278,7 +320,19 @@
     ]);
   }
 
+  function listViewStudent(list) {
+    var tb = el('tbody');
+    list.forEach(function (it, i) {
+      function open() { st.mode = 'practice'; st.pos = i; redraw(); }
+      tb.appendChild(el('tr', { class: 'click', tabindex: '0', onclick: open, onkeydown: function (e) { if (e.key === 'Enter') open(); } }, [
+        el('td', { style: 'font-family:var(--font-mono)', text: it.id }),
+        el('td', {}, [el('div', { class: 'note', text: it.cbDomain }), el('div', { text: it.cbSkill })]),
+        el('td', { text: it.cbDifficulty || '–' })]));
+    });
+    return el('div', { class: 'table-wrap' }, [el('table', {}, [el('thead', {}, [el('tr', {}, ['Question ID', 'Domain · skill', 'Difficulty'].map(function (t) { return el('th', { text: t }); }))]), tb])]);
+  }
   function listView(list) {
+    if (O.student) return listViewStudent(list);
     var math = st.section === 'Math';
     var cols = math ? [['id', 'Question ID'], ['group', 'Group · primary sub-skill'], ['secondary', 'Secondary'], ['qtype', 'Question type'], ['diff', 'Difficulty'], ['format', 'Format']]
                     : [['id', 'Question ID'], ['group', 'Group · primary sub-skill'], ['secondary', 'Secondary'], ['diff', 'Difficulty'], ['passageType', 'Passage'], ['added', 'Added']];
@@ -370,7 +424,8 @@
       ] : [checkBtn = el('button', { class: 'btn', type: 'button', disabled: !(picked && String(picked).trim()), onclick: function () { st.checked[it.id] = true; redraw(); }, text: 'Check answer' })]),
       checked ? el('div', { class: 'qb-rat' }, [el('h3', { text: 'Explanation' }), rich(it.rationale)]) : null
     ]);
-    var meta = el('div', { class: 'qb-meta' }, [
+    var meta = O.student ? el('div', { class: 'qb-meta' }, [el('span', { class: 'pill solid', text: it.cbSkill }), el('span', { class: 'pill', text: it.cbDomain }),
+      el('span', { class: 'pill', text: it.cbDifficulty }), el('span', { class: 'pill', text: 'ID ' + it.id })]) : el('div', { class: 'qb-meta' }, [
       el('span', { class: 'pill solid', text: it.primary }),
       it.secondary ? el('span', { class: 'pill', text: 'Also: ' + it.secondary }) : null,
       it.specialTag ? el('span', { class: 'pill', text: it.specialTag }) : null,
@@ -398,8 +453,9 @@
     return el('div', { class: 'stack' }, [nav, meta, el('div', { class: 'qb-split' }, [el('div', { class: 'qb-pane' }, left), right_])]);
   }
 
-  function render(target) {
+  function render(target, opts) {
     container = target;
+    if (opts) O = { student: !!opts.student, hide: opts.hide || {} };
     ensureStyle();
     var wrap = el('div', { class: 'stack', 'data-qb': '1' });
     wrap.appendChild(el('h1', { text: 'SAT question bank' }));
@@ -408,14 +464,15 @@
     var doms = {};
     BANK.items.forEach(function (it) { var k = (isMath(it) ? 'Math: ' : '') + it.cbDomain + (it.cbDomain === 'Expression of Ideas' ? ' (' + it.cbSkill + ')' : ''); doms[k] = (doms[k] || 0) + 1; });
     var dl = Object.keys(doms).map(function (d) { return d + ' ' + doms[d]; }).join(', ');
-    wrap.appendChild(el('p', { class: 'note', style: 'margin:0', text: BANK.items.length + ' questions so far (' + dl + '), from the College Board Educator Question Bank, Oct 30, 2026 export.' }));
+    if (O.student) wrap.appendChild(el('p', { class: 'note', style: 'margin:0', text: 'Practice questions from the College Board question bank. Pick an answer, check it, then read the explanation.' + (Object.keys(O.hide).length ? ' Questions in drills you haven’t finished yet show up here once you finish them.' : '') }));
+    else wrap.appendChild(el('p', { class: 'note', style: 'margin:0', text: BANK.items.length + ' questions so far (' + dl + '), from the College Board Educator Question Bank, Oct 30, 2026 export.' }));
     var secs = [['RW', 'Reading and Writing'], ['Math', 'Math']].filter(function (s) { return BANK.items.some(function (it) { return (it.section || 'RW') === s[0]; }); });
     wrap.appendChild(el('div', { class: 'sec-tabs', role: 'group', 'aria-label': 'Section' }, secs.map(function (s) {
       return el('button', { type: 'button', 'aria-pressed': String(st.section === s[0]), onclick: function () {
         if (st.section === s[0]) return;
-        st.section = s[0]; st.domain = st.group = st.sub = st.qtype = st.strat = st.fmt = st.ptype = st.tpl = st.stance = ''; st.newOnly = st.study = false; st.pos = 0; st.mode = 'list'; redraw(); }, text: s[1] });
+        st.section = s[0]; so.domain = so.skill = ''; st.domain = st.group = st.sub = st.qtype = st.strat = st.fmt = st.ptype = st.tpl = st.stance = ''; st.newOnly = st.study = false; st.pos = 0; st.mode = 'list'; redraw(); }, text: s[1] });
     })));
-    wrap.appendChild(filterBar());
+    wrap.appendChild(O.student ? filterBarStudent() : filterBar());
     var list = filtered();
     wrap.appendChild(el('div', { class: 'spread' }, [
       el('div', { class: 'sec-tabs', role: 'group', 'aria-label': 'View' }, [

@@ -295,9 +295,11 @@
     left.appendChild(el('fieldset', {}, [el('legend', { text: 'Section' }), el('div', { class: 'row' }, [['RW', 'Reading and Writing'], ['Math', 'Math']].map(function (s) {
       return el('label', { class: 'dr-chk' }, [el('input', { type: 'radio', name: 'dr-sec', checked: B.section === s[0], onchange: function () { if (B.section === s[0]) return; B.section = s[0]; B.subs = []; B.items = []; B.fmt = ''; B.useSAT = true; B.useACT = true; C.render(); } }), s[1]]);
     }))]));
-    if (B.section === 'RW') left.appendChild(el('fieldset', {}, [el('legend', { text: 'Questions from' }), el('div', { class: 'row' }, [
-      el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', checked: B.useSAT !== false, onchange: function (e) { B.useSAT = e.target.checked; C.render(); } }), 'SAT question bank']),
-      el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', checked: !!B.useACT, onchange: function (e) { B.useACT = e.target.checked; C.render(); } }), B.section === 'Math' ? 'ACT Math (legacy forms)' : 'ACT English (legacy forms)'])]),
+    /* Dec 15 (Brendan): one choice, SAT / ACT / Both, default Both */
+    var srcNow = B.useSAT !== false && B.useACT ? 'both' : B.useACT ? 'act' : 'sat';
+    left.appendChild(el('fieldset', {}, [el('legend', { text: 'Questions from' }), el('div', { class: 'row' }, [['sat', 'SAT'], ['act', 'ACT'], ['both', 'Both']].map(function (o) {
+      return el('label', { class: 'dr-chk' }, [el('input', { type: 'radio', name: 'dr-src', value: o[0], checked: srcNow === o[0], onchange: function () { B.useSAT = o[0] !== 'act'; B.useACT = o[0] !== 'sat'; C.render(); } }), o[1]]);
+    })),
       B.useACT && B.section === 'Math' ? el('p', { class: 'note', style: 'margin:4px 0 0', text: root.ACTItems && root.ACTItems.ready() ? ACT().filter(function (x) { return x.sec === 'M'; }).length + ' ACT Math questions from Forms B04, Z04, F11 and Z14 (five choices): those that fit an AH&A sub-skill under it, the rest under their ACT topics (group “ACT”). Difficulty filters apply to SAT questions only.' : 'Loading the ACT questions…' }) : B.useACT ? el('p', { class: 'note', style: 'margin:4px 0 0', text: root.ACTItems && root.ACTItems.ready() ? ACT().filter(function (x) { return x.sec === 'E'; }).length + ' ACT English questions from Forms B04, Z04, F11, Z14, H31, Z18, F07 and E25: grammar and Transitions questions under AH&A sub-skills, the rest under their ACT topics (group “ACT”). Difficulty filters apply to SAT questions only.' : 'Loading the ACT questions…' }) : null]));
     /* skills: AH&A groups with their sub-skills; counts are questions available with the other choices here */
     var tree = el('div', { class: 'dr-tree' });

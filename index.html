@@ -38,6 +38,13 @@ aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-
 .brand b{font-size:15px}
 .brand span{font-size:12px;color:var(--muted)}
 .side-tools{padding:12px 16px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.side-nav{padding:6px 8px 10px;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.nav-h{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 8px 3px}
+.nav-link{border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:5px 8px 5px 16px;border-radius:6px;cursor:pointer}
+.nav-link:hover{background:var(--fill)}
+.nav-link[aria-current="page"]{background:var(--fill);font-weight:600;box-shadow:inset 3px 0 0 var(--strong)}
+.nav-link:focus-visible{outline:2px solid var(--strong);outline-offset:1px}
+.nav-link#openMine{padding-left:8px;font-weight:600;margin-top:4px}
 .list{overflow:auto;flex:1}
 .list button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:10px 16px;font:inherit;cursor:pointer}
 .list button:hover{background:var(--fill)}
@@ -212,15 +219,24 @@ body.student-mode .instr-only{display:none!important}
 <div class="app">
   <aside>
     <div class="brand"><b>AH&amp;A Test Prep</b><span id="dataNote">Loading test data…</span></div>
-    <div class="side-tools">
-      <input id="search" class="instr-only" type="search" placeholder="Find a student" aria-label="Find a student">
-      <button class="btn instr-only" id="addStudent" type="button">Add student</button>
-      <button class="btn student-only" id="openMine" type="button">My work</button>
-      <button class="btn ghost instr-only" id="openBank" type="button">SAT question bank</button>
-      <button class="btn ghost instr-only" id="openDrills" type="button">Drill sets</button>
-      <button class="btn ghost" id="openACT" type="button">ACT practice tests</button>
-      <button class="btn ghost instr-only" id="openTopics" type="button">Topics</button>
-      <button class="btn ghost instr-only" id="openAccess" type="button">People and access</button>
+    <nav class="side-nav" aria-label="Sections">
+      <button class="nav-link student-only" id="openMine" type="button" data-match="^(student|attempt|report|drill|topic)">My work</button>
+      <div class="nav-h">Question banks</div>
+      <button class="nav-link" id="openBank" type="button" data-match="^bank$">SAT question bank</button>
+      <button class="nav-link" id="openActBank" type="button" data-match="^actBank$">ACT question bank</button>
+      <div class="nav-h">Practice</div>
+      <button class="nav-link instr-only" id="openDrills" type="button" data-match="^drill">Drill sets</button>
+      <button class="nav-link" id="openACT" type="button" data-match="^act(Tests|Play|Done)$">ACT practice tests</button>
+      <button class="nav-link instr-only" id="openSATTests" type="button" data-match="^satTests$">SAT practice tests</button>
+      <div class="nav-h instr-only">Teaching</div>
+      <button class="nav-link instr-only" id="openTopics" type="button" data-match="^topic">Topics</button>
+      <div class="nav-h instr-only">Admin</div>
+      <button class="nav-link instr-only" id="openAccess" type="button" data-match="^access$">People and access</button>
+    </nav>
+    <div class="side-tools instr-only">
+      <div class="nav-h" style="padding:0">Students</div>
+      <input id="search" type="search" placeholder="Find a student" aria-label="Find a student">
+      <button class="btn" id="addStudent" type="button">Add student</button>
     </div>
     <div class="list instr-only" id="studentList" role="list"></div>
     <div class="side-foot"><span id="whoAmI" class="note"></span> <button class="btn ghost small" id="signOut" type="button">Sign out</button></div>
@@ -274,6 +290,7 @@ body.student-mode .instr-only{display:none!important}
 <script src="report.js"></script>
 <script src="satbank.js"></script>
 <script src="actdrill.js"></script>
+<script src="actbank.js"></script>
 <script src="drills.js"></script>
 <script src="actplay.js"></script>
 <script src="topics.js"></script>
@@ -402,9 +419,32 @@ function go(view, studentId, attemptId){
   render(); mainEl.scrollTop = 0;
 }
 
+/* ---------- question banks (Dec 15): students browse with College Board / ACT headings; questions in their unfinished
+   assigned drills stay out of the bank until the drill is done ---------- */
+function bankOpts(){
+  if (!(window.AHA && AHA.isStudent())) return { student: false, hide: {} };
+  var hide = {};
+  assignments.forEach(function(a){ if (a.studentId === AHA.studentId && a.status !== 'done') (a.items || []).forEach(function(q){ hide[q] = 1; }); });
+  return { student: true, hide: hide };
+}
+function renderSATTests(){
+  var wrap = el('div',{class:'stack'});
+  wrap.appendChild(el('h1',{text:'SAT practice tests'}));
+  wrap.appendChild(el('p',{class:'muted',text:'Coming soon. SAT practice tests will live here, next to the ACT ones.'}));
+  mainEl.appendChild(wrap);
+}
+
 /* ---------- top-level render ---------- */
+function markNav(){
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-link'), function(b){
+    var stu = !!(window.AHA && AHA.isStudent());
+    if (stu ? b.classList.contains('instr-only') : b.classList.contains('student-only')) { b.removeAttribute('aria-current'); return; }
+    var on = new RegExp(b.getAttribute('data-match')).test(state.view || '') && !(stu && b.id !== 'openMine' && /^(drill|topic)/.test(state.view));
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+}
 function render(){
-  renderList();
+  renderList(); markNav();
   document.getElementById('addStudent').disabled = canWrite === false || !db;
   if (window.Admin && window.Admin.isView(state.view)) { mainEl.textContent = ''; window.Admin.render(state.view, mainEl); return; }   /* website: works before the test content is loaded */
   if (!DATA) return;
@@ -413,7 +453,7 @@ function render(){
   if (state.dbErr) mainEl.appendChild(el('div',{class:'banner',text:'The saved data stopped updating (' + state.dbErr + '). Reload the page to reconnect.'}));
   if (state.slow && !loaded.students) mainEl.appendChild(el('div',{class:'banner',text:'Saved students cannot be reached yet. They will appear when the connection answers.'}));
   if (window.AHA && AHA.isStudent()) {   /* students: only their own page, their drills and readings, ACT tests and their reports */
-    var okV = { student: 1, attempt: 1, report: 1, drillPlay: 1, drillDone: 1, drillResults: 1, topicRead: 1, topicLesson: 1, actTests: 1, actPlay: 1, actDone: 1 };
+    var okV = { student: 1, attempt: 1, report: 1, drillPlay: 1, drillDone: 1, drillResults: 1, topicRead: 1, topicLesson: 1, actTests: 1, actPlay: 1, actDone: 1, bank: 1, actBank: 1 };
     if (!okV[state.view] || (state.studentId && state.studentId !== AHA.studentId && state.view === 'student')) { state.view = 'student'; state.studentId = AHA.studentId; }
     if (state.view === 'student' && !studentById(AHA.studentId)) { mainEl.appendChild(el('p',{class:'muted',text: loaded.students ? 'Your student page isn’t set up yet. Ask your AH&A instructor.' : 'Loading your page…'})); return; }
   }
@@ -421,7 +461,9 @@ function render(){
   if (window.Drills && window.Drills.isView(state.view)) { window.Drills.render(state.view, mainEl); return; }
   if (window.ACTPlay && window.ACTPlay.isView(state.view)) { window.ACTPlay.render(state.view, mainEl); return; }
   if (window.Topics && window.Topics.isView(state.view)) { window.Topics.render(state.view, mainEl); return; }
-  if (state.view === 'bank') { if (window.SATBank) window.SATBank.render(mainEl); else mainEl.appendChild(el('p',{class:'muted',text:'The question bank did not load. Reload the page to try again.'})); return; }
+  if (state.view === 'actBank') { if (window.ACTBank) window.ACTBank.render(mainEl, bankOpts()); else mainEl.appendChild(el('p',{class:'muted',text:'The ACT question bank did not load. Reload the page to try again.'})); return; }
+  if (state.view === 'satTests') return renderSATTests();
+  if (state.view === 'bank') { if (window.SATBank) window.SATBank.render(mainEl, bankOpts()); else mainEl.appendChild(el('p',{class:'muted',text:'The question bank did not load. Reload the page to try again.'})); return; }
   if (state.view === 'student' && studentById(state.studentId)) return renderStudent();
   if (state.view === 'attempt' && attempts.filter(function(a){return a.id===state.attemptId;})[0]) return renderAttempt();
   if (state.view === 'entry' && studentById(state.studentId)) return renderEntry();
@@ -798,6 +840,8 @@ function openStudentDialog(s){
 }
 document.getElementById('addStudent').addEventListener('click', function(){ openStudentDialog(null); });
 document.getElementById('openBank').addEventListener('click', function(){ state.studentId = null; go('bank'); });
+document.getElementById('openActBank').addEventListener('click', function(){ state.studentId = null; go('actBank'); });
+document.getElementById('openSATTests').addEventListener('click', function(){ state.studentId = null; go('satTests'); });
 document.getElementById('openDrills').addEventListener('click', function(){ state.studentId = null; go('drills'); });
 document.getElementById('openACT').addEventListener('click', function(){ state.studentId = null; go('actTests'); });
 document.getElementById('openTopics').addEventListener('click', function(){ state.studentId = null; go('topics'); });
