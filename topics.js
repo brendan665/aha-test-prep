@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   var C = null, lessons = null, versions = [], subscribed = false, seedBusy = false;
-  var V = { tab: 'RW', q: '', lessonId: null, editing: null, showVersion: null, open: {} };
+  var V = { tab: 'RW', kind: 'all', q: '', lessonId: null, editing: null, showVersion: null, open: {} };
 
   /* ACT topic → AH&A sub-skills (Review Sheet, ACT topics tab, Dec 4). Topics not listed here are ACT-only.
      Dec 7 (Brendan): SAT Reading and Writing stays separate from ACT except the grammar (SEC) topics, so the
@@ -87,6 +87,26 @@
     return c;
   }
   function actTopicsFor(key) { return Object.keys(XWALK).filter(function (t) { return XWALK[t].indexOf(key) >= 0; }); }
+  /* Dec 15 (Brendan): topics are SAT only, ACT only, or SAT and ACT, by where their drill questions come from: the SAT bank
+     (primary sub-skill) and the legacy ACT questions (actdrill.js, primary tag). Topic drills draw only from the matching test. */
+  var KIND_LABEL = { sat: 'SAT only', both: 'SAT and ACT', act: 'ACT only' }, KIND_PILL = { sat: 'SAT', both: 'SAT + ACT', act: 'ACT' };
+  function actPool(key) {
+    if (!root.ACTItems) return 0;
+    if (!root.ACTItems.ready()) { if (!V.actLoading) { V.actLoading = true; root.ACTItems.load().then(function () { if (/^topic/.test(C.state.view)) C.render(); }, function () {}); } return null; }
+    var n = 0; root.ACTItems.all().forEach(function (it) { if (it.group + ' › ' + it.primary === key) n++; }); return n;
+  }
+  function kindOf(key, sat) {
+    if (key.indexOf('ACT › ') === 0) return 'act';
+    var s = (sat || satCounts())[key] || 0, a = actPool(key); if (a == null) a = actCounts()['aha|' + key] || 0;
+    return s && a ? 'both' : a ? 'act' : 'sat';
+  }
+  function lessonKind(l) {
+    if (actOnlyLesson(l)) return 'act';
+    var sat = satCounts(), ks = (l.subs || []).map(function (k) { return kindOf(k, sat); });
+    if (ks.indexOf('both') >= 0 || (ks.indexOf('sat') >= 0 && ks.indexOf('act') >= 0)) return 'both';
+    return ks.length && ks.every(function (k) { return k === 'act'; }) ? 'act' : 'sat';
+  }
+  function kindPill(k) { return el('span', { class: 'tp-kind tp-kind-' + k, text: KIND_PILL[k] }); }
   function lessonFor(key) { return (lessons || []).filter(function (l) { return (l.subs || []).indexOf(key) >= 0; })[0] || null; }
 
   /* ---------- Topics list ---------- */
@@ -106,7 +126,11 @@
     main.appendChild(el('div', { role: 'tablist', 'aria-label': 'Section', class: 'tp-tabs' }, tabs.map(function (t) {
       return el('button', { role: 'tab', type: 'button', 'aria-selected': String(V.tab === t[0]), onclick: function () { V.tab = t[0]; C.render(); }, text: t[1] });
     })));
+    main.appendChild(el('div', { class: 'sec-tabs tp-kinds', role: 'group', 'aria-label': 'Test', style: 'margin:10px 0 4px' }, [['all', 'All'], ['sat', 'SAT only'], ['both', 'SAT and ACT'], ['act', 'ACT only']].map(function (o) {
+      return el('button', { type: 'button', 'aria-pressed': String(V.kind === o[0]), onclick: function () { V.kind = o[0]; C.render(); }, text: o[1] });
+    })));
     var sat = satCounts(), act = actCounts(), q = V.q.trim().toLowerCase();
+    function kindOk(key) { return V.kind === 'all' || kindOf(key, sat) === V.kind; }
     var tbl = el('table', { class: 'tp-table' }, [el('thead', {}, [el('tr', {}, [el('th', { text: 'Topic / sub-skill' }), el('th', { text: 'Lesson' }), el('th', { class: 'num', text: 'SAT Qs' }), el('th', { text: 'ACT topics (legacy questions)' }), el('th', {})])])]);
     var body = el('tbody'); tbl.appendChild(body);
     function lessonCell(key) {
@@ -140,31 +164,31 @@
       var b = bank(), tax = b && b.taxonomy ? b.taxonomy[V.tab === 'RW' ? 'RW' : 'Math'] : null;
       if (!tax) { main.appendChild(el('p', { class: 'muted', text: 'The question bank is still loading…' })); if (root.SATBank && !V.waiting) { V.waiting = true; root.SATBank.whenLoaded(function () { V.waiting = false; if (/^topic/.test(C.state.view)) C.render(); }); } return; }
       tax.forEach(function (g) {
-        var subs = g.subskills.concat(EXTRA[g.group] || []).filter(function (s) { return !q || (g.group + ' ' + s).toLowerCase().indexOf(q) >= 0; });
+        var subs = g.subskills.concat(EXTRA[g.group] || []).filter(function (s) { return (!q || (g.group + ' ' + s).toLowerCase().indexOf(q) >= 0) && kindOk(g.group + ' › ' + s); });
         if (!subs.length) return;
         if (!groupRow(g.group, subs.length)) return;
         subs.forEach(function (s) {
           var key = g.group + ' › ' + s; shown++;
-          body.appendChild(el('tr', {}, [el('td', { style: 'padding-left:28px', text: s }), lessonCell(key), el('td', { class: 'num', text: String(sat[key] || 0) }),
+          body.appendChild(el('tr', {}, [el('td', { style: 'padding-left:28px' }, [s, ' ', kindPill(kindOf(key, sat))]), lessonCell(key), el('td', { class: 'num', text: String(sat[key] || 0) }),
             actCell(key, V.tab === 'RW' ? null : 'M'), openBtn(key, s, g.group, V.tab)]));
         });
       });
     }
-    var only = actOnly(V.tab).filter(function (t) { return !q || t.toLowerCase().indexOf(q) >= 0; });
+    var only = actOnly(V.tab).filter(function (t) { return (!q || t.toLowerCase().indexOf(q) >= 0) && (V.kind === 'all' || V.kind === 'act'); });
     if (only.length && groupRow(V.tab === 'RW' ? 'ACT only (English)' : V.tab === 'Math' ? 'ACT only (Math)' : V.tab === 'ACTR' ? 'ACT Reading topics' : 'ACT Science topics', only.length,
         '')) {
       only.forEach(function (t) {
         var key = 'ACT › ' + t, sec = topicSec(t); shown++;
         var shared = XWALK[t] ? XWALK[t].map(function (k) { return k.split(' › ')[1]; }).join('; ') : '';
         var par = topicParent(t), labs = (LABELS[t] || []).map(function (x) { return x + ' (' + (act['lab|' + t + '|' + x] || 0) + ')'; }).join(' · ');
-        body.appendChild(el('tr', {}, [el('td', { style: 'padding-left:' + (par ? 48 : 28) + 'px' }, [par ? el('span', { class: 'muted', 'aria-hidden': 'true', text: '↳ ' }) : null, t,
+        body.appendChild(el('tr', {}, [el('td', { style: 'padding-left:' + (par ? 48 : 28) + 'px' }, [par ? el('span', { class: 'muted', 'aria-hidden': 'true', text: '↳ ' }) : null, t, ' ', kindPill('act'),
           par ? el('div', { class: 'note', text: 'Part of ' + par }) : null, labs ? el('div', { class: 'note', text: 'Labels: ' + labs }) : null,
           shared ? el('div', { class: 'note', text: 'SAT match: ' + shared }) : null]), lessonCell(key), el('td', { class: 'num muted', text: '—' }),
           el('td', { class: 'muted', text: (act[sec + '|' + t] || 0) + ' legacy questions' }), openBtn(key, t, 'ACT only', 'ACT')]));
       });
     }
     main.appendChild(el('div', { style: 'overflow-x:auto' }, [tbl]));
-    if (!shown) main.appendChild(el('p', { class: 'muted', text: 'No topic matches that search.' }));
+    if (!shown) main.appendChild(el('p', { class: 'muted', text: V.kind !== 'all' && !q ? 'No ' + KIND_LABEL[V.kind] + ' topics on this tab.' : 'No topic matches that search.' }));
     main.appendChild(el('p', { class: 'note', text: 'ACT questions come from the legacy forms (B04, Z04, F11, Z14, and the English sections of H31 and Z18, added Dec 14, and F07 and E25, added Dec 15); the enhanced forms are kept for full practice tests. “Tagged” counts ACT English questions tagged to that AH&A sub-skill (Review Sheet, confirmed Dec 4); the ACT topic counts in brackets are by ACT topic. ACT Math (B04, Z04, F11, Z14) is tagged from the Review Sheet “ACT-M legacy tags” (Dec 15); ACT Reading and Science are not tagged yet. Relative pronouns, Paired constructions and Commonly confused words come from the Dec 2026 English topic scan (Review Sheet, “ACT-E topic tags”).' }));
   }
   function topicParent(t) { var d = C.data(); var s = d && d.skills.filter(function (k) { return k.skill === t; })[0]; return s && s.parent ? s.parent : ''; }
@@ -354,16 +378,17 @@
     var D = root.Drills;
     if (D && !D.ready()) { C.flash('Loading questions…'); D.load(function () { assignDialog(l, preStudents); }); return; }
     var old = document.getElementById('tpAssign'); if (old) old.remove();
-    var actOnly = actOnlyLesson(l);
-    var st = { students: (preStudents || []).slice(), due: '', count: 10, useSAT: !actOnly, useACT: true, timing: 'untimed', minutes: 15, feedback: 'each', skipSeen: true };
+    var actOnly = actOnlyLesson(l), kind = lessonKind(l);
+    /* Dec 15: SAT-only topics draw from the SAT bank, ACT-only from ACT; for SAT and ACT topics you pick the test each time (no default) */
+    var st = { students: (preStudents || []).slice(), due: '', count: 10, src: kind === 'both' ? '' : kind, useSAT: kind === 'sat', useACT: kind === 'act', timing: 'untimed', minutes: 15, feedback: 'each', skipSeen: true };
     var dlg = el('dialog', { id: 'tpAssign', class: 'tp-dialog', 'aria-labelledby': 'tpAssignT' });
-    function avail() { return D ? D.availableFor({ section: secFor(l), subs: subNames(l), useSAT: st.useSAT, useACT: st.useACT }) : 0; }
+    function avail() { return D && st.src ? D.availableFor({ section: secFor(l), subs: subNames(l), useSAT: st.useSAT, useACT: st.useACT }) : 0; }
     function draw() {
       dlg.textContent = '';
       var studs = C.students() || [];
       var n = avail();
       dlg.appendChild(el('div', { class: 'stack', style: 'gap:14px' }, [
-        el('div', {}, [el('h2', { id: 'tpAssignT', text: 'Assign: ' + l.title }), el('p', { class: 'note', style: 'margin:2px 0 0', text: (l.group || '') + ' · one due date for the reading and the drill' })]),
+        el('div', {}, [el('h2', { id: 'tpAssignT', text: 'Assign: ' + l.title }), el('p', { class: 'note', style: 'margin:2px 0 0', text: (l.group || '') + ' · ' + KIND_LABEL[kind] + ' · one due date for the reading and the drill' })]),
         el('fieldset', { class: 'tp-fs' }, [el('legend', { text: 'Students' })].concat(studs.length ? studs.map(function (s) {
           return el('label', { class: 'tp-chk' }, [el('input', { type: 'checkbox', checked: st.students.indexOf(s.id) >= 0, onchange: function (e) { var i = st.students.indexOf(s.id); if (e.target.checked && i < 0) st.students.push(s.id); if (!e.target.checked && i >= 0) st.students.splice(i, 1); draw(); } }), s.name || 'Unnamed']);
         }) : [el('p', { class: 'muted', text: 'No students yet.' })])),
@@ -375,11 +400,12 @@
           el('div', {}, [el('b', { text: '2 · Drill' }), el('span', { class: 'note', text: ' · listed second; students can open it before the reading' })]),
           el('div', { class: 'row', style: 'align-items:flex-end' }, [
             el('label', { class: 'tp-lab' }, ['Questions', el('input', { type: 'number', min: '1', max: '50', value: st.count, style: 'width:80px', onchange: function (e) { st.count = parseInt(e.target.value, 10) || 1; } })]),
-            actOnly ? el('p', { class: 'note', style: 'flex:1;margin:0', text: 'Draws from ACT ' + (secFor(l) === 'Math' ? 'Math' : 'English') + ' (legacy forms) only: questions labeled with this ACT topic.' }) :
-            el('fieldset', { class: 'tp-fs', style: 'flex:1' }, [el('legend', { text: 'Draw from' }),
-              el('label', { class: 'tp-chk' }, [el('input', { type: 'checkbox', checked: st.useSAT, onchange: function (e) { st.useSAT = e.target.checked; draw(); } }), 'SAT question bank']),
-              el('label', { class: 'tp-chk' }, [el('input', { type: 'checkbox', checked: st.useACT, onchange: function (e) { st.useACT = e.target.checked; draw(); } }), secFor(l) === 'Math' ? 'ACT Math (legacy forms)' : 'ACT English (legacy forms)'])])]),
-          el('p', { class: 'note', style: 'margin:0', text: n + ' questions match ' + subNames(l).join(' and ') + '.' }),
+            kind === 'act' ? el('p', { class: 'note', style: 'flex:1;margin:0', text: 'ACT only topic: draws from ACT ' + (secFor(l) === 'Math' ? 'Math' : 'English') + ' (legacy forms) only.' }) :
+            kind === 'sat' ? el('p', { class: 'note', style: 'flex:1;margin:0', text: 'SAT only topic: draws from the SAT question bank only.' }) :
+            el('fieldset', { class: 'tp-fs', style: 'flex:1' }, [el('legend', { text: 'SAT and ACT topic: draw from' }), el('div', { class: 'row' }, [['sat', 'SAT'], ['act', 'ACT'], ['both', 'Both']].map(function (o) {
+              return el('label', { class: 'tp-chk' }, [el('input', { type: 'radio', name: 'tp-src', value: o[0], checked: st.src === o[0], onchange: function () { st.src = o[0]; st.useSAT = o[0] !== 'act'; st.useACT = o[0] !== 'sat'; draw(); } }), o[1]]);
+            }))])]),
+          el('p', { class: 'note', style: 'margin:0', text: st.src ? n + ' questions match ' + subNames(l).join(' and ') + '.' : 'Choose SAT, ACT or Both for this drill.' }),
           el('div', { class: 'row' }, [
             el('label', { class: 'tp-lab' }, ['Timing', el('select', { onchange: function (e) { st.timing = e.target.value; draw(); } }, [['untimed', 'Untimed (time is still recorded)'], ['custom', 'Custom total time']].map(function (o) { return el('option', { value: o[0], selected: st.timing === o[0], text: o[1] }); }))]),
             st.timing === 'custom' ? el('label', { class: 'tp-lab' }, ['Minutes', el('input', { type: 'number', min: '1', max: '120', value: st.minutes, style: 'width:80px', onchange: function (e) { st.minutes = parseInt(e.target.value, 10) || 1; } })]) : null,
@@ -476,6 +502,7 @@
     if (document.getElementById('tpStyle')) return;
     var s = document.createElement('style'); s.id = 'tpStyle';
     s.textContent = '.tp-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}.tp-tabs button{font:inherit;background:none;border:0;border-bottom:2px solid transparent;padding:9px 14px;color:var(--muted);cursor:pointer}' +
+      '.tp-kind{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;padding:1px 6px;border:1px solid var(--line);border-radius:10px;color:var(--muted);vertical-align:1px;white-space:nowrap}.tp-kind-both{border-color:var(--ink);color:var(--ink)}' +
       '.tp-tabs button[aria-selected="true"]{border-bottom-color:var(--strong);color:var(--ink);font-weight:600}.tp-group td{background:var(--fill);font-weight:600}' +
       '.tp-toggle,.tp-link{font:inherit;background:none;border:0;padding:0;cursor:pointer;color:inherit}.tp-link{text-decoration:underline}.tp-toggle{font-weight:600}' +
       '.tp-cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}.tp-main{flex:999 1 520px;min-width:0}.tp-side{flex:1 1 260px;max-width:340px}' +

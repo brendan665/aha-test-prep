@@ -833,7 +833,7 @@
     dlg.appendChild(body);
     var sid = PL.a.studentId;
     dlg.appendChild(el('div', { class: 'dr-pop-f' }, [
-      el('button', { type: 'button', class: 'btn ghost', disabled: PL.preview || !sid || !writable() || !p.tab ? true : null, onclick: function () { drillThis(p.tab, sid); }, text: 'Drill this skill (5 questions)' }),
+      el('button', { type: 'button', class: 'btn ghost', disabled: PL.preview || !sid || !writable() || !p.tab ? true : null, onclick: function () { drillThis(p.tab, sid, p.q); }, text: 'Drill this skill (5 questions)' }),
       el('button', { type: 'button', class: 'btn', disabled: !p.tab ? true : null, onclick: function () {
         r.why = { sub: p.tab, reason: p.reason || null, at: new Date().toISOString() };
         PL.pop = null;
@@ -844,10 +844,11 @@
     setTimeout(function () { var t = dlg.querySelector('[aria-selected="true"]'); if (t && !dlg.contains(document.activeElement)) t.focus(); }, 0);
     return wrap;
   }
-  /* "Drill this skill": a 5-question set the student assigns to themselves (SAT and ACT mixed where the sub-skill has both). */
-  function drillThis(key, sid) {
-    var sub = subOf(key), sec = PL ? PL.a.section : 'RW';
-    var b = freshBuilder({ section: sec, subs: [sub], count: 5, forStudent: sid }); b.useACT = true;
+  /* "Drill this skill": a 5-question set the student assigns to themselves. Dec 15 (Brendan): from the same test as the missed
+     question (an ACT miss drills ACT questions, an SAT miss SAT questions). */
+  function drillThis(key, sid, qid) {
+    var sub = subOf(key), sec = PL ? PL.a.section : 'RW', missed = qid ? item(qid) : null, act = !!(missed && isACT(missed));
+    var b = freshBuilder({ section: sec, subs: [sub], count: 5, forStudent: sid }); b.useACT = !missed || act; b.useSAT = !missed || !act;
     var items = pickItems(b);
     if (!items.length) { C.flash('No unanswered questions left for ' + sub + '.'); return; }
     var now = new Date().toISOString();

@@ -46,7 +46,7 @@
     /* keep only question n's underline (as <u>); other underlined parts show their keyed (correct) wording, so the drill passage
        carries no other errors; boxed numbers and [A]-style insertion points are dropped */
     return t.replace(new RegExp('⟦u' + n + '⟧([\\s\\S]*?)⟦/u⟧', 'g'), '<u>$1</u>')
-      .replace(/⟦u(\d+)⟧([\s\S]*?)⟦\/u⟧/g, function (m, k, x) { return fix ? fix(+k, x) : x; }).replace(/⟦a\d+⟧/g, '').replace(/\s*\[[A-D]\](?=\s|$)/g, '').replace(/[ \t]{2,}/g, ' ').trim();
+      .replace(/⟦u(\d+)⟧([\s\S]*?)⟦\/u⟧/g, function (m, k, x) { return fix ? fix(+k, x) : x; }).replace(/⟦a\d+⟧/g, '').replace(/\s*\[[A-D]\](?=\s|$)/g, '').replace(/[ \t]*⟦dot⟧/g, '.').replace(/[ \t]{2,}/g, ' ').trim();
   }
   function paragraphs(pas) {
     var out = [], label = null;
@@ -61,10 +61,14 @@
     return (fixers[form] = function (k, orig) {
       var q = qs[k], a = key[k]; if (!q || !a) return orig;
       var c = q.choices[a], st = (q.stem || '') + ' ' + (q.note || '');
+      /* Dec 15 (Brendan, B04-E13): only a question whose first choice is NO CHANGE offers replacements for its underline. "If the
+         writer were to delete the underlined portion, the essay would primarily lose…" keys an evaluation, not new wording. */
+      var first = q.choices[k % 2 ? 'A' : 'F'] || '';
+      if (!/^NO CHANGE\.?$/i.test(first.trim())) return orig;
       /* Yes/No and Kept/Deleted questions ("The writer is considering…", "Suppose the writer's primary purpose…") keep the original wording (fixed Dec 7) */
       if (/^(Yes|No|Kept|Deleted)\b/i.test(c) || /considering|Suppose the writer|Should the writer/i.test(st)) return orig;
       if (c == null || /NOT|placement|placed|Where it is now/i.test(st) || /^NO CHANGE$/i.test(c) || /^Where it is now/i.test(c) || /^After the word|^Before the word|^At the beginning|^At the end/i.test(c)) return orig;
-      if (/^DELETE the underlined portion/i.test(c)) return '';
+      if (/^(DELETE|OMIT) the underlined portion/i.test(c)) return /ending the sentence with a period/i.test(c) ? '⟦dot⟧' : '';
       if (c.length > 160 && /[.?!]$/.test(c) === false) return orig;
       return c;
     });
