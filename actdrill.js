@@ -11,7 +11,10 @@
    so ACT-only topics can be assigned and drilled. They always show the full passage.
    Dec 11: topic-scan tags (testdata `drill`, `etags`): Relative pronouns, Paired constructions and Commonly confused words are ACT-only
    topics (group 'ACT') shown with the excerpt; `equal` (Brendan's "half and half") counts a question under both its tags; `labels` keeps
-   the scan's rows (label, word pair, weight) for feedback. */
+   the scan's rows (label, word pair, weight) for feedback.
+   Dec 15: ACT Math (legacy B04, Z04, F11, Z14; Review Sheet "ACT-M legacy tags", tags in testdata `aha` with `qtype`) joins Math drills.
+   ID <form>-M<nn>. Five choices, printed A–E or F–K, stored A–E. ACT-only Math topics (aha group 'ACT only') come in as group 'ACT'.
+   Figures come from the form's `figs` (data URLs). */
 (function (root) {
   'use strict';
   var FORMS = ['B04', 'Z04', 'F11', 'Z14', 'H31', 'Z18'];   /* H31, Z18 (English only) added Dec 14 */
@@ -66,9 +69,23 @@
       return c;
     });
   }
+  var MATH_FORMS = ['B04', 'Z04', 'F11', 'Z14'];
+  function mathItem(i, F) {
+    var M = F.sections.M, q = M && M.questions.filter(function (x) { return x.n === i.q; })[0]; if (!q) return null;
+    var tag = i.aha, even = i.q % 2 === 0, L = even ? ['F', 'G', 'H', 'J', 'K'] : ['A', 'B', 'C', 'D', 'E'], choices = {}, cf = null;
+    L.forEach(function (x, k) { if (q.choices[x] != null) choices['ABCDE'[k]] = q.choices[x]; });
+    if (q.choiceFigs) { cf = {}; L.forEach(function (x, k) { if (q.choiceFigs[x]) cf['ABCDE'[k]] = F.figs[q.choiceFigs[x]] || q.choiceFigs[x]; }); }
+    return { id: i.form + '-M' + (i.q < 10 ? '0' : '') + i.q, program: 'ACT', source: 'ACT legacy form', form: i.form, sec: 'M', q: i.q, section: 'Math',
+      group: tag.group === 'ACT only' ? 'ACT' : tag.group, primary: tag.sub, secondary: tag.sec2 || 'None', flags: tag.flags || [], qtype: tag.qtype || null,
+      tagged: tag.group !== 'ACT only', equal: false, labels: [], ahaDifficulty: 'ACT', format: 'MC', letters: L, choices: choices, choiceFigs: cf,
+      answer: 'ABCDE'[L.indexOf(i.ans)], stem: q.stem || '', stimulus: '', full: '', excerpt: false, title: '', actTopic: i.main, rationale: '', stemAdded: false,
+      figures: (q.figs || []).map(function (f) { return { kind: 'graph', src: F.figs[f] || f, title: '' }; }),
+      sourceLabel: 'ACT Form ' + i.form + ' · Math · question ' + i.q + ' · legacy' };
+  }
   function build(td, forms) {
     var list = [];
     td.items.forEach(function (i) {
+      if (i.sec === 'M' && MATH_FORMS.indexOf(i.form) >= 0 && i.aha && forms[i.form]) { var m = mathItem(i, forms[i.form]); if (m) list.push(m); return; }
       if (i.sec !== 'E' || FORMS.indexOf(i.form) < 0) return;
       /* Dec 11: `drill` (ACT English topic scan, Review Sheet "ACT-E topic tags") takes the place of `aha` where present */
       var tag0 = i.drill || i.aha || (i.main ? { group: 'ACT', sub: i.main, sec2: null, flags: [] } : null); if (!tag0) return;

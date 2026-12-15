@@ -22,7 +22,9 @@
   var ACT_TABS = { E: 'RW', R: 'ACTR', M: 'Math', S: 'ACTS' };
   var LEGACY = ['B04', 'Z04', 'F11', 'Z14', 'H31', 'Z18'];
   /* AH&A sub-skills added for ACT (Review Sheet, AH&A skills tab, Dec 4); not in the SAT bank's taxonomy. */
-  var EXTRA = { Modifiers: ['Modifier placement'], Transitions: ['No transition needed'] };
+  var EXTRA = { Modifiers: ['Modifier placement'], Transitions: ['No transition needed'],
+    /* Dec 15: Math sub-skills for ACT Math (AH&A skills rows 113–115) */
+    'Linear equations and inequalities': ['Algebraic word problems'], 'Expressions and equations': ['Scientific notation'], 'Lines, angles and triangles': ['Polygons'] };
   /* ACT English topic scan (Dec 2026): Relative pronouns (ACT only, with labels) and two sub-topics shown under their parent topic */
   var NEWT = ['Relative pronouns', 'Paired constructions', 'Commonly confused words'];
   var LABELS = { 'Relative pronouns': ['Who vs. whom', 'Person vs. thing', 'That vs. which and commas', 'Subordinating words', 'Whose vs. who\'s'] };
@@ -163,7 +165,7 @@
     }
     main.appendChild(el('div', { style: 'overflow-x:auto' }, [tbl]));
     if (!shown) main.appendChild(el('p', { class: 'muted', text: 'No topic matches that search.' }));
-    main.appendChild(el('p', { class: 'note', text: 'ACT questions come from the legacy forms (B04, Z04, F11, Z14, and the English sections of H31 and Z18, added Dec 14); the enhanced forms are kept for full practice tests. “Tagged” counts ACT English questions tagged to that AH&A sub-skill (Review Sheet, confirmed Dec 4); the ACT topic counts in brackets are by ACT topic. ACT Math, Reading and Science are not tagged to AH&A sub-skills yet. Relative pronouns, Paired constructions and Commonly confused words come from the Dec 2026 English topic scan (Review Sheet, “ACT-E topic tags”).' }));
+    main.appendChild(el('p', { class: 'note', text: 'ACT questions come from the legacy forms (B04, Z04, F11, Z14, and the English sections of H31 and Z18, added Dec 14); the enhanced forms are kept for full practice tests. “Tagged” counts ACT English questions tagged to that AH&A sub-skill (Review Sheet, confirmed Dec 4); the ACT topic counts in brackets are by ACT topic. ACT Math (B04, Z04, F11, Z14) is tagged from the Review Sheet “ACT-M legacy tags” (Dec 15); ACT Reading and Science are not tagged yet. Relative pronouns, Paired constructions and Commonly confused words come from the Dec 2026 English topic scan (Review Sheet, “ACT-E topic tags”).' }));
   }
   function topicParent(t) { var d = C.data(); var s = d && d.skills.filter(function (k) { return k.skill === t; })[0]; return s && s.parent ? s.parent : ''; }
   function topicSec(t) { var d = C.data(); var s = d && d.skills.filter(function (k) { return k.skill === t; })[0]; return s ? s.sec : 'E'; }
@@ -341,7 +343,8 @@
   function topicAsgs(sid) { return (C.assignments() || []).filter(function (a) { return a.kind === 'topic' && (!sid || a.studentId === sid); })
     .sort(function (a, b) { return (a.due || '9').localeCompare(b.due || '9') || (b.createdAt || '').localeCompare(a.createdAt || ''); }); }
   function lessonById(id) { return (lessons || []).filter(function (l) { return l.id === id; })[0] || null; }
-  function secFor(l) { return l.section === 'Math' ? 'Math' : 'RW'; }
+  /* Dec 15: an ACT-only lesson about an ACT Math topic drills on the Math side */
+  function secFor(l) { if (l.section === 'Math') return 'Math'; if (l.section === 'ACT' && (l.subs || []).some(function (k) { return /^ACT › /.test(k) && topicSec(k.slice(6)) === 'M'; })) return 'Math'; return 'RW'; }
   /* Dec 7: ACT-only English topics drill from the ACT questions labeled with that topic (actdrill.js, group 'ACT') */
   function actOnlyLesson(l) { return (l.subs || []).length > 0 && l.subs.every(function (k) { return k.indexOf('ACT › ') === 0; }); }
   function actDrillable(key) { var t = key.slice(6); return !!(root.ACTItems && root.ACTItems.all().some(function (it) { return it.group === 'ACT' && (it.primary === t || topicParent(it.primary) === t); })); }
@@ -352,7 +355,7 @@
     if (D && !D.ready()) { C.flash('Loading questions…'); D.load(function () { assignDialog(l, preStudents); }); return; }
     var old = document.getElementById('tpAssign'); if (old) old.remove();
     var actOnly = actOnlyLesson(l);
-    var st = { students: (preStudents || []).slice(), due: '', count: 10, useSAT: !actOnly, useACT: secFor(l) === 'RW', timing: 'untimed', minutes: 15, feedback: 'each', skipSeen: true };
+    var st = { students: (preStudents || []).slice(), due: '', count: 10, useSAT: !actOnly, useACT: true, timing: 'untimed', minutes: 15, feedback: 'each', skipSeen: true };
     var dlg = el('dialog', { id: 'tpAssign', class: 'tp-dialog', 'aria-labelledby': 'tpAssignT' });
     function avail() { return D ? D.availableFor({ section: secFor(l), subs: subNames(l), useSAT: st.useSAT, useACT: st.useACT }) : 0; }
     function draw() {
@@ -372,10 +375,10 @@
           el('div', {}, [el('b', { text: '2 · Drill' }), el('span', { class: 'note', text: ' · listed second; students can open it before the reading' })]),
           el('div', { class: 'row', style: 'align-items:flex-end' }, [
             el('label', { class: 'tp-lab' }, ['Questions', el('input', { type: 'number', min: '1', max: '50', value: st.count, style: 'width:80px', onchange: function (e) { st.count = parseInt(e.target.value, 10) || 1; } })]),
-            actOnly ? el('p', { class: 'note', style: 'flex:1;margin:0', text: 'Draws from ACT English (legacy forms) only: questions labeled with this ACT topic.' }) :
-            secFor(l) === 'RW' ? el('fieldset', { class: 'tp-fs', style: 'flex:1' }, [el('legend', { text: 'Draw from' }),
+            actOnly ? el('p', { class: 'note', style: 'flex:1;margin:0', text: 'Draws from ACT ' + (secFor(l) === 'Math' ? 'Math' : 'English') + ' (legacy forms) only: questions labeled with this ACT topic.' }) :
+            el('fieldset', { class: 'tp-fs', style: 'flex:1' }, [el('legend', { text: 'Draw from' }),
               el('label', { class: 'tp-chk' }, [el('input', { type: 'checkbox', checked: st.useSAT, onchange: function (e) { st.useSAT = e.target.checked; draw(); } }), 'SAT question bank']),
-              el('label', { class: 'tp-chk' }, [el('input', { type: 'checkbox', checked: st.useACT, onchange: function (e) { st.useACT = e.target.checked; draw(); } }), 'ACT English (legacy forms)'])]) : null]),
+              el('label', { class: 'tp-chk' }, [el('input', { type: 'checkbox', checked: st.useACT, onchange: function (e) { st.useACT = e.target.checked; draw(); } }), secFor(l) === 'Math' ? 'ACT Math (legacy forms)' : 'ACT English (legacy forms)'])])]),
           el('p', { class: 'note', style: 'margin:0', text: n + ' questions match ' + subNames(l).join(' and ') + '.' }),
           el('div', { class: 'row' }, [
             el('label', { class: 'tp-lab' }, ['Timing', el('select', { onchange: function (e) { st.timing = e.target.value; draw(); } }, [['untimed', 'Untimed (time is still recorded)'], ['custom', 'Custom total time']].map(function (o) { return el('option', { value: o[0], selected: st.timing === o[0], text: o[1] }); }))]),

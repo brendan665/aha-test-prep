@@ -34,8 +34,10 @@
   /* ACT legacy English questions (actdrill.js) join Reading and Writing drills when the set includes them. */
   function ACT() { return root.ACTItems && root.ACTItems.ready() ? root.ACTItems.all() : []; }
   function isACT(it) { return it && it.program === 'ACT'; }
-  function letterOf(it, k) { return it && it.letters ? it.letters['ABCD'.indexOf(k)] || k : k; }
-  var EXTRA_SUBS = { Modifiers: ['Modifier placement'], Transitions: ['No transition needed'] };
+  function letterOf(it, k) { return it && it.letters ? it.letters['ABCDE'.indexOf(k)] || k : k; }
+  var EXTRA_SUBS = { Modifiers: ['Modifier placement'], Transitions: ['No transition needed'],
+    /* Math sub-skills added Dec 15 for ACT Math (AH&A skills rows 113–115; SAT questions only after review) */
+    'Linear equations and inequalities': ['Algebraic word problems'], 'Expressions and equations': ['Scientific notation'], 'Lines, angles and triangles': ['Polygons'] };
   /* ACT sub-topics from the Dec 2026 English topic scan → their parent ACT topic */
   var PARENT = { 'Paired constructions': 'Comparisons and parallelism', 'Commonly confused words': 'Precise word choice' };
   /* "Why I missed it" (Dec 4): sub-skill keys are "Group › Sub-skill". */
@@ -188,12 +190,12 @@
   }
 
   /* ---------- question picking ---------- */
-  function actOnlyTopics() { var seen = {}, out = []; ACT().forEach(function (it) { if (it.group === 'ACT' && !seen[it.primary]) { seen[it.primary] = 1; out.push(it.primary); } }); return out; }
+  function actOnlyTopics(section) { var seen = {}, out = []; ACT().forEach(function (it) { if (it.group === 'ACT' && secOf(it) === (section || 'RW') && !seen[it.primary]) { seen[it.primary] = 1; out.push(it.primary); } }); return out; }
   function groupsFor(section) {
-    var gs = (BANK().taxonomy[section] || []).map(function (g) { return EXTRA_SUBS[g.group] && section === 'RW' ? { group: g.group, cbDomain: g.cbDomain, subskills: g.subskills.concat(EXTRA_SUBS[g.group]) } : g; });
-    /* Dec 7: ACT-only English topics (ACT questions only) */
-    var t = section === 'RW' ? actOnlyTopics() : [];
-    return t.length ? gs.concat([{ group: 'ACT', cbDomain: 'ACT English only', subskills: t }]) : gs;
+    var gs = (BANK().taxonomy[section] || []).map(function (g) { return EXTRA_SUBS[g.group] ? { group: g.group, cbDomain: g.cbDomain, subskills: g.subskills.concat(EXTRA_SUBS[g.group].filter(function (x) { return g.subskills.indexOf(x) < 0; })) } : g; });
+    /* Dec 7: ACT-only English topics (ACT questions only); Dec 15: ACT-only Math topics on the Math side */
+    var t = actOnlyTopics(section);
+    return t.length ? gs.concat([{ group: 'ACT', cbDomain: section === 'Math' ? 'ACT Math only' : 'ACT English only', subskills: t }]) : gs;
   }
   function matches(it, B, sub) {
     if (secOf(it) !== B.section) return false;
@@ -212,7 +214,7 @@
     if (B.excludeOtherSets) C.sets().forEach(function (s) { if (s.id !== B.editingId) (s.items || []).forEach(function (q) { if (!ex[q]) ex[q] = 'other set'; }); });
     return ex;
   }
-  function pool(B, sub, ex) { return BANK().items.concat(B.section === 'RW' && B.useACT ? ACT() : []).filter(function (it) { return matches(it, B, sub) && !ex[it.id]; }); }
+  function pool(B, sub, ex) { return BANK().items.concat(B.useACT ? ACT() : []).filter(function (it) { return matches(it, B, sub) && !ex[it.id]; }); }
   function available(B, ex) {
     var seen = {}, out = [];
     B.subs.forEach(function (s) { pool(B, s, ex).forEach(function (it) { if (!seen[it.id]) { seen[it.id] = 1; out.push(it); } }); });
@@ -248,7 +250,7 @@
   function freshBuilder(opts) {
     opts = opts || {};
     return { editingId: null, name: '', section: opts.section || 'RW', subs: opts.subs || [], withSecondary: false, diffs: DIFFS.slice(), fmt: '',
-      useSAT: true, useACT: (opts.section || 'RW') === 'RW',
+      useSAT: true, useACT: true,
       count: opts.count || 20, pick: 'balanced', forStudent: opts.forStudent || '', excludeOtherSets: false, timing: 'untimed', customMinutes: 20,
       feedback: 'each', items: [], browse: false, browseQ: '', addId: '', msg: '', open: {} };
   }
@@ -291,12 +293,12 @@
     name.id = 'dr-name';
     left.appendChild(el('label', {}, ['Set name', name]));
     left.appendChild(el('fieldset', {}, [el('legend', { text: 'Section' }), el('div', { class: 'row' }, [['RW', 'Reading and Writing'], ['Math', 'Math']].map(function (s) {
-      return el('label', { class: 'dr-chk' }, [el('input', { type: 'radio', name: 'dr-sec', checked: B.section === s[0], onchange: function () { if (B.section === s[0]) return; B.section = s[0]; B.subs = []; B.items = []; B.fmt = ''; B.useSAT = true; B.useACT = s[0] === 'RW'; C.render(); } }), s[1]]);
+      return el('label', { class: 'dr-chk' }, [el('input', { type: 'radio', name: 'dr-sec', checked: B.section === s[0], onchange: function () { if (B.section === s[0]) return; B.section = s[0]; B.subs = []; B.items = []; B.fmt = ''; B.useSAT = true; B.useACT = true; C.render(); } }), s[1]]);
     }))]));
     if (B.section === 'RW') left.appendChild(el('fieldset', {}, [el('legend', { text: 'Questions from' }), el('div', { class: 'row' }, [
       el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', checked: B.useSAT !== false, onchange: function (e) { B.useSAT = e.target.checked; C.render(); } }), 'SAT question bank']),
-      el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', checked: !!B.useACT, onchange: function (e) { B.useACT = e.target.checked; C.render(); } }), 'ACT English (legacy forms)'])]),
-      B.useACT ? el('p', { class: 'note', style: 'margin:4px 0 0', text: root.ACTItems && root.ACTItems.ready() ? root.ACTItems.all().length + ' ACT English questions from Forms B04, Z04, F11, Z14, H31 and Z18: grammar and Transitions questions under AH&A sub-skills, the rest under their ACT topics (group “ACT”). Difficulty filters apply to SAT questions only.' : 'Loading the ACT questions…' }) : null]));
+      el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', checked: !!B.useACT, onchange: function (e) { B.useACT = e.target.checked; C.render(); } }), B.section === 'Math' ? 'ACT Math (legacy forms)' : 'ACT English (legacy forms)'])]),
+      B.useACT && B.section === 'Math' ? el('p', { class: 'note', style: 'margin:4px 0 0', text: root.ACTItems && root.ACTItems.ready() ? ACT().filter(function (x) { return x.sec === 'M'; }).length + ' ACT Math questions from Forms B04, Z04, F11 and Z14 (five choices): those that fit an AH&A sub-skill under it, the rest under their ACT topics (group “ACT”). Difficulty filters apply to SAT questions only.' : 'Loading the ACT questions…' }) : B.useACT ? el('p', { class: 'note', style: 'margin:4px 0 0', text: root.ACTItems && root.ACTItems.ready() ? ACT().filter(function (x) { return x.sec === 'E'; }).length + ' ACT English questions from Forms B04, Z04, F11, Z14, H31 and Z18: grammar and Transitions questions under AH&A sub-skills, the rest under their ACT topics (group “ACT”). Difficulty filters apply to SAT questions only.' : 'Loading the ACT questions…' }) : null]));
     /* skills: AH&A groups with their sub-skills; counts are questions available with the other choices here */
     var tree = el('div', { class: 'dr-tree' });
     groupsFor(B.section).forEach(function (g) {
@@ -394,7 +396,7 @@
     B.items[i] = pickFrom[Math.floor(Math.random() * pickFrom.length)].id; B.msg = ''; C.render();
   }
   function addById() {
-    var raw = String(B.addId || '').trim(), m = /^([a-z]\d\d)-?e(\d+)$/i.exec(raw), id = m ? m[1].toUpperCase() + '-E' + (m[2].length < 2 ? '0' : '') + m[2] : raw.toLowerCase(), it = item(id);
+    var raw = String(B.addId || '').trim(), m = /^([a-z]\d\d)-?([em])(\d+)$/i.exec(raw), id = m ? m[1].toUpperCase() + '-' + m[2].toUpperCase() + (m[3].length < 2 ? '0' : '') + m[3] : raw.toLowerCase(), it = item(id);
     if (!it) B.msg = 'No question with ID ' + (id || '(blank)') + ' is in the bank.';
     else if (secOf(it) !== B.section) B.msg = id + ' is a ' + secName(secOf(it)) + ' question; this set is ' + secName(B.section) + '.';
     else if (B.items.indexOf(id) >= 0) B.msg = id + ' is already in the set.';
@@ -419,7 +421,7 @@
   }
   function setRecord() {
     return { name: B.name.trim(), section: B.section, items: B.items.slice(),
-      rules: { subs: B.subs.slice(), withSecondary: B.withSecondary, diffs: B.diffs.slice(), fmt: B.fmt, count: parseInt(B.count, 10) || B.items.length, pick: B.pick, forStudent: B.forStudent || null, excludeOtherSets: B.excludeOtherSets, useSAT: B.useSAT !== false, useACT: B.section === 'RW' && !!B.useACT },
+      rules: { subs: B.subs.slice(), withSecondary: B.withSecondary, diffs: B.diffs.slice(), fmt: B.fmt, count: parseInt(B.count, 10) || B.items.length, pick: B.pick, forStudent: B.forStudent || null, excludeOtherSets: B.excludeOtherSets, useSAT: B.useSAT !== false, useACT: !!B.useACT },
       timing: B.timing, customMinutes: B.timing === 'custom' ? (parseInt(B.customMinutes, 10) || 20) : null, feedback: B.feedback };
   }
   function saveSet() {
@@ -835,7 +837,7 @@
   /* "Drill this skill": a 5-question set the student assigns to themselves (SAT and ACT mixed where the sub-skill has both). */
   function drillThis(key, sid) {
     var sub = subOf(key), sec = PL ? PL.a.section : 'RW';
-    var b = freshBuilder({ section: sec, subs: [sub], count: 5, forStudent: sid }); b.useACT = sec === 'RW';
+    var b = freshBuilder({ section: sec, subs: [sub], count: 5, forStudent: sid }); b.useACT = true;
     var items = pickItems(b);
     if (!items.length) { C.flash('No unanswered questions left for ' + sub + '.'); return; }
     var now = new Date().toISOString();
@@ -868,7 +870,7 @@
       return el('div', { class: 'qb-spr' }, [el('label', { for: 'dr-spr', text: 'Your answer' }), inp, el('span', { class: 'note', text: 'A number, decimal or fraction, like 3.5 or 7/2.' })]);
     }
     var box = el('div', { class: 'qb-choices' + (it.choiceFigs ? ' pics' : ''), role: 'group', 'aria-label': 'Answer choices' });
-    ['A', 'B', 'C', 'D'].forEach(function (k) {
+    ['A', 'B', 'C', 'D', 'E'].forEach(function (k) {
       if (it.choices[k] == null) return;
       var cls = 'qb-choice', mark = null;
       if (showFeedback) { if (k === it.answer) { cls += ' right'; mark = 'Correct answer'; } else if (k === r.a) { cls += ' wrong'; mark = 'Your answer'; } }
@@ -1017,10 +1019,10 @@
   /* for topics.js: pick questions for a topic drill and play or open results of an assignment */
   function pickFor(o) {
     var b = freshBuilder({ section: o.section, subs: o.subs, count: o.count, forStudent: o.forStudent || '' });
-    b.useSAT = o.useSAT !== false; b.useACT = o.section === 'RW' && !!o.useACT; b.excludeOtherSets = false;
+    b.useSAT = o.useSAT !== false; b.useACT = !!o.useACT; b.excludeOtherSets = false;
     return pickItems(b);
   }
-  function available4(o) { var b = freshBuilder({ section: o.section, subs: o.subs, forStudent: o.forStudent || '' }); b.useSAT = o.useSAT !== false; b.useACT = o.section === 'RW' && !!o.useACT; b.withSecondary = !!o.withSecondary; return available(b, excluded(b)).length; }
+  function available4(o) { var b = freshBuilder({ section: o.section, subs: o.subs, forStudent: o.forStudent || '' }); b.useSAT = o.useSAT !== false; b.useACT = !!o.useACT; b.withSecondary = !!o.withSecondary; return available(b, excluded(b)).length; }
   root.Drills = { init: function (ctx) { C = ctx; }, render: render, studentSection: section, pickFor: pickFor, availableFor: available4, play: function (id) { startPlay(id); },
     results: function (id) { nav('drillResults', { assignmentId: id }); }, scoreOf: function (a) { return scoreOf(a); }, answeredCount: function (a) { return answeredCount(a); },
     ready: function () { return !!BANK() && (!root.ACTItems || root.ACTItems.ready()); }, load: function (cb) { if (root.SATBank) root.SATBank.whenLoaded(function () { if (root.ACTItems) root.ACTItems.load().then(cb, cb); else cb(); }); }, isView: function (v) { return /^drill/.test(v); },
