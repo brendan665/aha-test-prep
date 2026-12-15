@@ -274,17 +274,25 @@
     if (!B) B = freshBuilder();
     var ex = excluded(B), avail = available(B, ex);
     var wrap = el('div', { class: 'stack' });
-    var canSave = writable() && B.name.trim() && B.items.length;
+    var canSave = writable() && B.name.trim() && B.items.length, saveHint = null;
+    /* Dec 15: say why Save is faded (Brendan couldn't tell) */
+    function hintText() {
+      if (!writable()) return '';
+      var need = [];
+      if (!B.name.trim()) need.push('name the set');
+      if (!B.items.length) need.push(B.pick === 'hand' ? 'add questions' : 'choose sub-skills and press Pick questions');
+      return need.length ? 'To save: ' + need.join(', then ') + '.' : '';
+    }
     wrap.appendChild(el('div', { class: 'spread' }, [
       el('div', { class: 'stack', style: 'gap:4px' }, [
         el('span', { class: 'note' }, [el('a', { href: '#', onclick: function (e) { e.preventDefault(); nav('drills'); }, text: 'Drill sets' }), ' / ' + (B.editingId ? 'Edit set' : 'New set')]),
         el('h1', { text: B.editingId ? 'Edit drill set' : 'New drill set' })
       ]),
-      el('div', { class: 'row' }, [
+      el('div', { class: 'stack', style: 'gap:4px;align-items:flex-end' }, [el('div', { class: 'row' }, [
         el('button', { class: 'btn ghost', type: 'button', disabled: !B.items.length, onclick: function () { previewSet(); }, text: 'Preview as student' }),
-        el('button', { class: 'btn ghost', type: 'button', disabled: !canSave, onclick: function () { saveSet().then(function (id) { if (id) nav('drills'); }); }, text: 'Save set' }),
-        el('button', { class: 'btn', type: 'button', disabled: !canSave, onclick: function () { saveSet().then(function (id) { if (id) assignDialog(id, B.forStudent ? [B.forStudent] : []); }); }, text: 'Save and assign…' })
-      ])
+        el('button', { class: 'btn ghost dr-save', type: 'button', disabled: !canSave, onclick: function () { saveSet().then(function (id) { if (id) nav('drills'); }); }, text: 'Save set' }),
+        el('button', { class: 'btn dr-save', type: 'button', disabled: !canSave, onclick: function () { saveSet().then(function (id) { if (id) assignDialog(id, B.forStudent ? [B.forStudent] : []); }); }, text: 'Save and assign…' })
+      ]), saveHint = el('span', { class: 'note', id: 'dr-savehint', role: 'status', text: hintText() })])
     ]));
     if (B.msg) wrap.appendChild(el('div', { class: 'banner', role: 'status', text: B.msg }));
     if (!writable()) wrap.appendChild(el('div', { class: 'banner', text: 'Sets cannot be saved in this view.' }));
@@ -383,7 +391,7 @@
     if (B.browse) right.appendChild(browsePanel(avail));
     wrap.appendChild(el('div', { class: 'dr-cols' }, [left, right]));
     target.appendChild(wrap);
-    function refreshButtons() { var ok = writable() && B.name.trim() && B.items.length; wrap.querySelectorAll('.spread .row .btn').forEach(function (b, i) { if (i > 0) b.disabled = !ok; }); }
+    function refreshButtons() { var ok = writable() && B.name.trim() && B.items.length; wrap.querySelectorAll('.dr-save').forEach(function (b) { b.disabled = !ok; });   /* only the two save buttons (it used to catch Pick questions too: Dec 15 fix) */ if (saveHint) saveHint.textContent = hintText(); }
   }
   function startOf(it) { var t = P().plain(it.stimulus || it.stem).replace(/\s+/g, ' ').trim(); return t.length > 90 ? t.slice(0, 88) + '…' : t; }
   function swap(i) {
