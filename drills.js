@@ -252,14 +252,14 @@
     return { editingId: null, name: '', section: opts.section || 'RW', subs: opts.subs || [], withSecondary: false, diffs: DIFFS.slice(), fmt: '',
       useSAT: true, useACT: true,
       count: opts.count || 20, pick: 'balanced', forStudent: opts.forStudent || '', excludeOtherSets: false, timing: 'untimed', customMinutes: 20,
-      feedback: 'each', items: [], browse: false, browseQ: '', addId: '', msg: '', open: {} };
+      feedback: 'each', formulas: false, items: [], browse: false, browseQ: '', addId: '', msg: '', open: {} };
   }
   function builderFromSet(s) {
     var r = s.rules || {};
     var b = freshBuilder({ section: s.section });
     Object.assign(b, { editingId: s.id, name: s.name || '', subs: (r.subs || []).slice(), withSecondary: !!r.withSecondary, diffs: (r.diffs || DIFFS).slice(),
       fmt: r.fmt || '', useSAT: r.useSAT !== false, useACT: !!r.useACT, count: r.count || (s.items || []).length || 20, pick: r.pick || 'balanced', forStudent: r.forStudent || '', excludeOtherSets: !!r.excludeOtherSets,
-      timing: s.timing || 'untimed', customMinutes: s.customMinutes || 20, feedback: s.feedback || 'each', items: (s.items || []).slice() });
+      timing: s.timing || 'untimed', customMinutes: s.customMinutes || 20, feedback: s.feedback || 'each', formulas: !!s.formulas, items: (s.items || []).slice() });
     return b;
   }
   function openBuilder(setId, opts) {
@@ -351,7 +351,9 @@
       el('label', {}, ['Timing', el('select', { onchange: function (e) { B.timing = e.target.value; C.render(); } }, TIMING.map(function (o) {
         var t = o[1] + (o[0] === 'pace' ? ': ' + PACE[B.section] + ' seconds a question' : ''); return el('option', { value: o[0], text: t, selected: o[0] === B.timing }); }))]),
       B.timing === 'custom' ? el('div', { class: 'row' }, [custom, el('span', { class: 'note', text: 'minutes in all' })]) : null,
-      el('label', {}, ['Answers and explanations', el('select', { onchange: function (e) { B.feedback = e.target.value; } }, FEEDBACK.map(function (o) { return el('option', { value: o[0], text: o[1], selected: o[0] === B.feedback }); }))])
+      el('label', {}, ['Answers and explanations', el('select', { onchange: function (e) { B.feedback = e.target.value; } }, FEEDBACK.map(function (o) { return el('option', { value: o[0], text: o[1], selected: o[0] === B.feedback }); }))]),
+      /* Dec 16 (Brendan): AH&A's formula bank only in drills that turn it on; SAT Math questions always have the reference sheet */
+      el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', checked: !!B.formulas, onchange: function (e) { B.formulas = e.target.checked; } }), 'AH&A formula bank available (a Formulas button on Math questions)'])
     ]));
     var right = el('section', { class: 'dr-right' });
     right.appendChild(el('div', { class: 'spread', style: 'align-items:baseline' }, [
@@ -432,7 +434,7 @@
   function setRecord() {
     return { name: B.name.trim(), section: B.section, items: B.items.slice(),
       rules: { subs: B.subs.slice(), withSecondary: B.withSecondary, diffs: B.diffs.slice(), fmt: B.fmt, count: parseInt(B.count, 10) || B.items.length, pick: B.pick, forStudent: B.forStudent || null, excludeOtherSets: B.excludeOtherSets, useSAT: B.useSAT !== false, useACT: !!B.useACT },
-      timing: B.timing, customMinutes: B.timing === 'custom' ? (parseInt(B.customMinutes, 10) || 20) : null, feedback: B.feedback };
+      timing: B.timing, customMinutes: B.timing === 'custom' ? (parseInt(B.customMinutes, 10) || 20) : null, feedback: B.feedback, formulas: !!B.formulas };
   }
   function saveSet() {
     var rec = setRecord(), now = new Date().toISOString();
@@ -446,7 +448,7 @@
   /* Preview: the drill player on a throwaway copy, saved nowhere. */
   function previewSet() {
     var r = setRecord();
-    PL = { preview: true, a: { id: '_preview', setName: r.name || 'Untitled set', section: r.section, items: r.items, timing: r.timing, customMinutes: r.customMinutes, feedback: r.feedback, studentId: null, responses: {}, pos: 0, status: 'in_progress' },
+    PL = { preview: true, a: { id: '_preview', setName: r.name || 'Untitled set', section: r.section, items: r.items, timing: r.timing, customMinutes: r.customMinutes, feedback: r.feedback, formulas: !!r.formulas, studentId: null, responses: {}, pos: 0, status: 'in_progress' },
       resp: {}, pos: 0, t0: Date.now(), review: false, back: 'drillEdit' };
     nav('drillPlay');
   }
@@ -532,7 +534,7 @@
   function assign(s, sid, due) {
     var now = new Date().toISOString();
     var rec = { setId: s.id, setName: s.name || 'Untitled set', section: s.section, items: (s.items || []).slice(), timing: s.timing || 'untimed', customMinutes: s.customMinutes || null,
-      feedback: s.feedback || 'each', studentId: sid, assignedOn: C.today(), due: due, status: 'assigned', responses: {}, pos: 0, startedAt: null, finishedAt: null,
+      feedback: s.feedback || 'each', formulas: !!s.formulas, studentId: sid, assignedOn: C.today(), due: due, status: 'assigned', responses: {}, pos: 0, startedAt: null, finishedAt: null,
       right: null, elapsed: 0, released: false, createdAt: now, updatedAt: now };
     return C.db().collection('assignments').doc().set(rec).catch(function (e) { C.flash(C.writeErr(e)); throw e; });
   }
@@ -715,7 +717,7 @@
       var qcol = el('section', { class: 'dr-q' + (solo ? ' solo' : '') });
       qcol.appendChild(el('div', { class: 'dr-qbar' }, [el('span', { class: 'dr-qnum', text: String(PL.pos + 1) }),
         PL.review ? el('span', { class: 'note', style: 'padding:0 12px', text: it.primary + ' · ' + (isACT(it) ? 'ACT ' + it.form : it.ahaDifficulty) + ' · ' + fmtTime(r.sec) }) :
-        el('span', { class: 'row', style: 'gap:6px' }, [math && root.FormulaBank ? root.FormulaBank.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null, math && root.AHADesmos ? root.AHADesmos.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null,
+        el('span', { class: 'row', style: 'gap:6px' }, [math && root.FormulaBank && PL.a.formulas ? root.FormulaBank.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null, math && root.FormulaBank && !isACT(it) ? root.FormulaBank.refButton('dr-rule') : null, math && root.AHADesmos ? root.AHADesmos.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null,
           el('button', { type: 'button', class: 'dr-rule', 'aria-pressed': String(!!(PL.rule && PL.rule[q])), 'aria-label': 'Show the rule for this topic', onclick: function () {
             PL.rule = PL.rule || {}; PL.rule[q] = !PL.rule[q];
             if (PL.rule[q]) { r.rt = (r.rt || 0) + 1; if ((r.a == null || r.a === '') && !r.ck) r.rtBefore = (r.rtBefore || 0) + 1; persist(); }

@@ -6,7 +6,10 @@
       search, jump to a domain. "Given on test" marks what the SAT reference sheet gives; "ACT only" marks formulas the SAT doesn't need.
    2. A "Formulas" button on Math questions in drills and the question banks opens the same bank in a panel on the right,
       for that question's test, without leaving the question. (Not in on-screen ACT practice tests: ACT gives no formulas.)
-   window.FormulaBank = { load(test), renderPage(main), button(test, cls), open(test, query) } */
+   Dec 16 (Brendan): the Formulas button appears only in drill sets that turn it on ("AH&A formula bank available"); every other SAT
+   Math question gets a Reference button with the SAT reference sheet (as in Bluebook; image in formulas_sat.json → refSheet).
+   ACT questions get no reference sheet, as on the ACT.
+   window.FormulaBank = { load(test), renderPage(main), button(test, cls), open(test, query), refButton(cls), openRef() } */
 (function (root) {
   'use strict';
   var D = {}, P = {}, ui = { test: 'SAT', view: 'full', q: '' }, panel = null;
@@ -127,11 +130,37 @@
     document.body.appendChild(panel);
     search.focus();
   }
+  /* the SAT reference sheet, in the same right-side panel */
+  function openRef() {
+    css(); close();
+    panel = el('aside', { class: 'fb-panel', role: 'dialog', 'aria-label': 'SAT reference sheet', 'data-fbpanel': 'REF' });
+    var body = el('div', { class: 'fb-body' });
+    panel.appendChild(el('header', {}, [el('b', { style: 'flex:1', text: 'Reference' }), el('button', { type: 'button', class: 'btn ghost small', onclick: close, 'aria-label': 'Close the reference sheet', text: 'Close' })]));
+    panel.appendChild(body);
+    function fill() {
+      body.textContent = '';
+      var r = D.SAT && D.SAT.refSheet;
+      if (!r) { body.appendChild(el('p', { class: 'muted', text: D.SAT ? 'The reference sheet isn’t in the content yet.' : 'Loading…' })); return; }
+      if (r.tiles) {   /* the sheet cut into its figures, two to a row, so it reads at full size in the panel */
+        body.appendChild(el('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;align-items:end;justify-items:center' }, r.tiles.map(function (t) {
+          return el('img', { src: t.src, width: String(t.w), height: String(t.h), alt: t.name, title: t.name, style: 'max-width:100%;height:auto' + (t.wide ? ';grid-column:1 / -1' : '') }); })));
+        body.appendChild(el('div', { style: 'font-family:var(--font-serif,Georgia,serif);font-size:16px;line-height:1.6;margin-top:10px' }, (r.facts || []).map(function (f) { return el('p', { style: 'margin:4px 0', text: f }); })));
+        return;
+      }
+      body.appendChild(el('img', { src: r.src, width: String(r.w), height: String(r.h), style: 'width:100%;height:auto', alt: 'SAT Math reference sheet: area and circumference of a circle; areas of a rectangle and triangle; Pythagorean theorem; special right triangles 30-60-90 (x, x√3, 2x) and 45-45-90 (s, s, s√2); volumes of a rectangular prism, cylinder, sphere, cone and pyramid. A circle has 360 degrees and 2π radians of arc; a triangle’s angles add to 180 degrees.' }));
+    }
+    fill(); load('SAT').then(fill, function () { body.textContent = ''; body.appendChild(el('p', { class: 'muted', text: 'The reference sheet did not load.' })); });
+    document.body.appendChild(panel);
+  }
+  function refButton(cls) {
+    return el('button', { type: 'button', class: cls || 'btn ghost small', 'data-refsheet': 'SAT', title: 'Open the SAT Math reference sheet beside this question',
+      onclick: function () { if (panel && panel.getAttribute('data-fbpanel') === 'REF') close(); else openRef(); }, text: 'Reference' });
+  }
   function close() { if (panel && panel.parentNode) panel.parentNode.removeChild(panel); panel = null; }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel) close(); });
   function button(test, cls) {
     return el('button', { type: 'button', class: cls || 'btn ghost small', 'data-formulas': test === 'ACT' ? 'ACT' : 'SAT', title: 'Open the ' + (test === 'ACT' ? 'ACT' : 'SAT') + ' formula bank beside this question',
       onclick: function () { if (panel && panel.getAttribute('data-fbpanel') === (test === 'ACT' ? 'ACT' : 'SAT')) close(); else open(test); }, text: 'Formulas' });
   }
-  root.FormulaBank = { load: load, renderPage: renderPage, open: open, close: close, button: button };
+  root.FormulaBank = { load: load, renderPage: renderPage, open: open, close: close, button: button, refButton: refButton, openRef: openRef };
 })(this);
