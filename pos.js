@@ -12,12 +12,12 @@
   var D = null, byId = {}, loading = null, failed = false;
   var CAT = [
     { k: 'Noun', ab: 'N', d: 'Names a person, place, thing or idea.', sat: 'Subjects and objects; find the subject to check subject–verb agreement.' },
-    { k: 'Pronoun', ab: 'PRO', d: 'Stands in for a noun (it, they, which, who, its).', sat: 'Pronoun agreement and relative pronouns (which, who, that).' },
-    { k: 'Verb', ab: 'V', d: 'Shows an action or a state of being.', sat: 'Every sentence needs a main verb; tense and agreement questions test these.' },
+    { k: 'Pronoun', ab: 'PRO', d: 'Stands in for a noun (it, they, which, who, its).', sat: 'Pronoun agreement and relative (subordinate) pronouns: who, whom, whose, which, that. A relative pronoun starts a dependent clause that describes a noun, so that clause can’t stand alone as a sentence.' },
+    { k: 'Verb', ab: 'V', d: 'Shows an action or a state of being.', sat: 'Every sentence needs a main verb; tense and agreement questions test these. Past tense stands alone (she wrote); the past participle needs has/have/had or a form of be (she has written, it was written). The ACT asks this directly: had went ✗, had gone ✓.' },
     { k: 'Adjective', ab: 'ADJ', d: 'Describes a noun.', sat: 'Modifiers; participles (-ing, -ed words) often act as adjectives.' },
     { k: 'Adverb', ab: 'ADV', d: 'Describes a verb, an adjective or another adverb (quickly, very, however).', sat: 'Transition words like “however” are adverbs: they cannot join two sentences with a comma alone.' },
     { k: 'Preposition', ab: 'PREP', d: 'Links a noun to the rest of the sentence (in, of, by, among).', sat: 'A prepositional phrase never holds the subject: skip it when checking agreement.' },
-    { k: 'Conjunction', ab: 'CONJ', d: 'Joins words or clauses (and, but, because, although).', sat: 'Coordinating (FANBOYS) vs. subordinating conjunctions decide the punctuation between clauses.' },
+    { k: 'Conjunction', ab: 'CONJ', d: 'Joins words or clauses (and, but, because, although).', sat: 'Coordinating (FANBOYS) vs. subordinating conjunctions decide the punctuation between clauses. Subordinating conjunctions (because, although, while, since, unless, if, when, after, before, until, whereas) start a dependent clause.' },
     { k: 'Determiner', ab: 'DET', d: 'Points to a noun (the, a, this, every).', sat: 'Usually no punctuation between a determiner and its noun.' },
     { k: 'Interjection', ab: 'INTJ', d: 'An exclamation (oh, wow).', sat: 'Rare on the SAT.' }
   ];
@@ -165,7 +165,7 @@
     var guide = el('details', { class: 'card', style: 'padding:10px 14px' }, [el('summary', { style: 'cursor:pointer;font-weight:600', text: 'Field guide: the parts of speech and why they matter on the SAT' }),
       el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 20px;margin-top:10px' }, CAT.map(function (c, i) {
         return el('div', {}, [el('div', { style: 'font-weight:600;display:flex;gap:6px;align-items:center' }, [el('i', { class: 'pos-sw', style: 'background:' + COLORS[i][0] }), c.k + ' · ' + c.ab]),
-          el('div', { class: 'note', text: c.d }), el('div', { class: 'note', style: 'color:var(--ink)', text: 'On the SAT: ' + c.sat })]);
+          el('div', { class: 'note', text: c.d }), el('div', { class: 'note', style: 'color:var(--ink)', text: 'On the SAT and ACT: ' + c.sat })]);
       }))]);
     wrap.appendChild(guide);
     wrap.appendChild(el('div', { class: 'stack', style: 'gap:8px' }, [

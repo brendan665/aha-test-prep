@@ -117,7 +117,7 @@
       el('label', { class: 'note', style: 'display:flex;flex-direction:column;gap:2px' }, ['Search', el('input', { type: 'search', value: V.q, placeholder: 'Topic or sub-skill', style: 'font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;width:220px',
         oninput: function (e) { V.q = e.target.value; C.render(); var s = document.querySelector('.tp-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, class: 'tp-search' })])
     ]));
-    if (lessons && lessons.length && writable()) draftsBanner(main);
+    if (lessons && lessons.length && writable()) { draftsBanner(main); updatesBanner(main); }
     if (lessons && !lessons.length && writable()) {
       main.appendChild(el('div', { class: 'banner row', style: 'justify-content:space-between' }, [
         el('span', { text: 'No lesson pages yet. Bring in the 21 sample pages from the Doc "AH&A topic lessons — samples" as version 1?' }),
@@ -246,6 +246,34 @@
       }, Promise.resolve());
     }).then(function () { C.flash('Brought in ' + list.length + ' draft pages. Open each, review, and publish when ready.'); }).catch(function (e) { C.flash(C.writeErr(e)); })
       .then(function () { draftsBusy = false; C.render(); });
+  }
+  /* Suggested changes to pages already in the app (lessons_updates.json, Dec 16): each comes in as a draft on that page, for review
+     and publishing as usual. A page that already has an unpublished draft is left alone, and each update is brought in only once
+     (the page keeps its key in appliedUpdates). */
+  var updates = null, updatesBusy = false;
+  function updatesBanner(main) {
+    if (updates === null) { updates = []; fetch('lessons_updates.json').then(function (r) { return r.ok === false ? [] : r.json(); }).then(function (d) { updates = d || []; if (/^topic/.test(C.state.view)) C.render(); }).catch(function () {}); return; }
+    var byId = {}; (lessons || []).forEach(function (l) { byId[l.id] = l; });
+    var pending = updates.filter(function (u) { var l = byId[u.id]; return l && (l.appliedUpdates || []).indexOf(u.key) < 0; });
+    if (!pending.length) return;
+    main.appendChild(el('div', { class: 'banner row', style: 'justify-content:space-between' }, [
+      el('span', { text: pending.length + ' suggested update' + (pending.length === 1 ? '' : 's') + ' to existing lesson pages: ' + pending.map(function (u) { return byId[u.id].title || u.title; }).join(', ') + '.' }),
+      el('button', { class: 'btn small', type: 'button', disabled: updatesBusy, onclick: function () { bringUpdates(pending, byId); }, text: updatesBusy ? 'Bringing them in…' : 'Bring in as drafts' })]));
+  }
+  function bringUpdates(list, byId) {
+    updatesBusy = true; C.render();
+    var skipped = [];
+    uid().then(function (u) {
+      return list.reduce(function (p, d) {
+        return p.then(function () {
+          var l = byId[d.id], t = now();
+          if (l.draft) { skipped.push(l.title); return; }
+          return C.db().doc('lessons/' + l.id).set(Object.assign({}, strip(l), { draft: { title: d.title, intro: d.intro, quick: d.quick, reading: d.reading, savedAt: t, savedBy: u, note: d.note || '' },
+            appliedUpdates: (l.appliedUpdates || []).concat([d.key]), updatedAt: t }));
+        });
+      }, Promise.resolve());
+    }).then(function () { C.flash('Brought in ' + (list.length - skipped.length) + ' update' + (list.length - skipped.length === 1 ? '' : 's') + ' as drafts. Open each page, review, and publish when ready.' + (skipped.length ? ' Skipped (already has a draft): ' + skipped.join(', ') + '.' : '')); }, function (e) { C.flash(C.writeErr(e)); })
+      .then(function () { updatesBusy = false; C.render(); });
   }
   function newLesson(key, title, group, section) {
     var id = slug(title), t = now();
