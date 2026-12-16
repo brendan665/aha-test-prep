@@ -202,7 +202,10 @@
         menuBtn('tools', ICON.tools, 'Tools', [
           ['Answer Eliminator', 'elim'], ['Answer Masking', 'mask'], s !== 'M' ? ['Highlighter', 'hl'] : null, s !== 'M' ? ['Line Reader', 'reader'] : null, ['Magnifier', 'zoom']
         ].filter(Boolean)),
-        menuBtn('contrast', ICON.screen, 'Contrast', [['Black on white', 'normal'], ['White on black', 'reverse']])
+        menuBtn('contrast', ICON.screen, 'Contrast', [['Black on white', 'normal'], ['White on black', 'reverse']]),
+        /* Dec 15: Desmos (ACT test-day version) opens in its own window (desmos.js) */
+        s === 'M' && root.AHADesmos ? el('div', { class: 'ap-menuwrap' }, [el('button', { type: 'button', class: 'ap-menubtn', 'data-desmos': 'ACT', title: 'Open the ACT test-day Desmos graphing calculator in its own window', onclick: function () { root.AHADesmos.open('ACT'); } },
+          [el('span', { class: 'ap-menulabel', text: 'DESMOS' })])]) : null
       ]),
       el('div', { class: 'ap-status' }, [
         el('span', { class: 'ap-lbl', text: 'ANSWERED' }), el('span', { class: 'ap-val', text: answered + ' of ' + N }),

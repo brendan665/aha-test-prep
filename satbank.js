@@ -424,8 +424,9 @@
       ] : [checkBtn = el('button', { class: 'btn', type: 'button', disabled: !(picked && String(picked).trim()), onclick: function () { st.checked[it.id] = true; redraw(); }, text: 'Check answer' })]),
       checked ? el('div', { class: 'qb-rat' }, [el('h3', { text: 'Explanation' }), rich(it.rationale)]) : null
     ]);
-    var meta = O.student ? el('div', { class: 'qb-meta' }, [el('span', { class: 'pill solid', text: it.cbSkill }), el('span', { class: 'pill', text: it.cbDomain }),
-      el('span', { class: 'pill', text: it.cbDifficulty }), el('span', { class: 'pill', text: 'ID ' + it.id })]) : el('div', { class: 'qb-meta' }, [
+    var dz = isMath(it) && root.AHADesmos ? root.AHADesmos.button('SAT', 'btn ghost small') : null;
+    var meta = O.student ? el('div', { class: 'qb-meta' }, [dz, el('span', { class: 'pill solid', text: it.cbSkill }), el('span', { class: 'pill', text: it.cbDomain }),
+      el('span', { class: 'pill', text: it.cbDifficulty }), el('span', { class: 'pill', text: 'ID ' + it.id })]) : el('div', { class: 'qb-meta' }, [dz, 
       el('span', { class: 'pill solid', text: it.primary }),
       it.secondary ? el('span', { class: 'pill', text: 'Also: ' + it.secondary }) : null,
       it.specialTag ? el('span', { class: 'pill', text: it.specialTag }) : null,
