@@ -109,7 +109,7 @@
       ] : [el('button', { class: 'btn', type: 'button', disabled: !picked, onclick: function () { st.checked[it.id] = Date.now(); redraw(); }, text: 'Check answer' })]),
       checked ? el('p', { class: 'note', style: 'margin:8px 0 0', text: 'ACT does not publish explanations.' + (O.student ? '' : ' Sub-skill: ' + it.primary + (it.secondary && it.secondary !== 'None' ? (it.equal ? ' and ' : ' (also ') + it.secondary + (it.equal ? '' : ')') : '') + '.') }) : null
     ]);
-    var meta = el('div', { class: 'qb-meta' }, [it.sec === 'M' && root.AHADesmos ? root.AHADesmos.button('ACT', 'btn ghost small') : null,
+    var meta = el('div', { class: 'qb-meta' }, [it.sec === 'M' && root.FormulaBank ? root.FormulaBank.button('ACT') : null, it.sec === 'M' && root.AHADesmos ? root.AHADesmos.button('ACT', 'btn ghost small') : null,
       el('span', { class: 'pill solid', text: O.student ? (it.actTopic || 'ACT') : it.primary }),
       !O.student && it.actTopic && it.actTopic !== it.primary ? el('span', { class: 'pill', text: 'ACT topic: ' + it.actTopic }) : null,
       !O.student && it.secondary && it.secondary !== 'None' ? el('span', { class: 'pill', text: 'Also: ' + it.secondary }) : null,

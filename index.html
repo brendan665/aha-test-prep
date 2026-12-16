@@ -296,6 +296,7 @@ body.student-mode .instr-only{display:none!important}
 <script src="actbank.js"></script>
 <script src="pos.js"></script>
 <script src="desmos.js"></script>
+<script src="formulas.js"></script>
 <script src="practicetimer.js"></script>
 <script src="drills.js"></script>
 <script src="actplay.js"></script>
@@ -449,6 +450,7 @@ function renderList(){
 document.getElementById('search').addEventListener('input', function(e){ state.search = e.target.value; renderList(); });
 
 function go(view, studentId, attemptId){
+  if (window.FormulaBank) window.FormulaBank.close();
   if (state.view === 'drillPlay' && view !== 'drillPlay' && window.Drills) window.Drills.leaving();
   if (state.view === 'actPlay' && view !== 'actPlay' && window.ACTPlay) window.ACTPlay.leaving();
   if (state.view === 'topicLesson' && view !== 'topicLesson' && window.Topics) window.Topics.leaving();
@@ -465,7 +467,7 @@ function bankOpts(){
   assignments.forEach(function(a){ if (a.studentId === AHA.studentId && a.status !== 'done') (a.items || []).forEach(function(q){ hide[q] = 1; }); });
   return { student: true, hide: hide };
 }
-/* Reference and Strategies (Dec 15): Reference opens with Parts of speech (pos.js); the formula bank, terms and topics, and vocab
+/* Reference and Strategies (Dec 15): Reference opens with Parts of speech (pos.js); Formula bank (formulas.js, Dec 16); terms and topics, and vocab
    come next. Strategies (question-type steps, passage patterns, mindsets) is instructors-only until it has content. */
 var refTab = 'pos';
 function renderReference(){
@@ -477,6 +479,7 @@ function renderReference(){
   })));
   mainEl.appendChild(wrap);
   if (refTab === 'pos') { if (window.POS) window.POS.renderLab(wrap, bankOpts()); return; }
+  if (refTab === 'formulas') { if (window.FormulaBank) window.FormulaBank.renderPage(wrap); return; }
   wrap.appendChild(el('p',{class:'muted',text:'Coming soon.'}));
 }
 function renderStrategies(){
