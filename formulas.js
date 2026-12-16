@@ -152,6 +152,34 @@
     fill(); load('SAT').then(fill, function () { body.textContent = ''; body.appendChild(el('p', { class: 'muted', text: 'The reference sheet did not load.' })); });
     document.body.appendChild(panel);
   }
+  /* Bluebook's student-produced response directions (formulas_sat.json → sprDirections), on SAT typed-answer questions (Dec 16) */
+  function bolded(t) { return t.split(/\*\*/).map(function (p, i) { return i % 2 ? el('b', { text: p }) : document.createTextNode(p); }); }
+  function openSpr() {
+    css(); close();
+    panel = el('aside', { class: 'fb-panel', role: 'dialog', 'aria-label': 'Student-produced response directions', 'data-fbpanel': 'SPR' });
+    var body = el('div', { class: 'fb-body', style: 'font-family:var(--font-serif,Georgia,serif);font-size:16px;line-height:1.55' });
+    panel.appendChild(el('header', {}, [el('b', { style: 'flex:1', text: 'Directions' }), el('button', { type: 'button', class: 'btn ghost small', onclick: close, 'aria-label': 'Close the directions', text: 'Close' })]));
+    panel.appendChild(body);
+    function chips(list) { return el('td', { style: 'text-align:center;padding:8px;border:1px solid var(--ink);vertical-align:middle' }, list.map(function (x) {
+      return el('div', {}, [el('code', { style: 'display:inline-block;margin:3px 0;padding:1px 6px;background:var(--fill,#eee);border:1px solid var(--line);border-radius:3px;font-size:14px', text: x })]); })); }
+    function fill() {
+      body.textContent = '';
+      var r = D.SAT && D.SAT.sprDirections;
+      if (!r) { body.appendChild(el('p', { class: 'muted', text: D.SAT ? 'The directions aren’t in the content yet.' : 'Loading…' })); return; }
+      body.appendChild(el('h2', { style: 'margin:0;font-size:20px', text: r.title }));
+      body.appendChild(el('ul', { style: 'margin:0;padding-left:20px' }, r.rules.map(function (t) { return el('li', { style: 'margin:4px 0' }, bolded(t)); })));
+      body.appendChild(el('div', { style: 'text-align:center;margin-top:6px', text: 'Examples' }));
+      body.appendChild(el('table', { style: 'border-collapse:collapse;width:100%' }, [
+        el('thead', {}, [el('tr', {}, ['Answer', 'Acceptable ways to enter answer', 'Unacceptable: will NOT receive credit'].map(function (h) { return el('th', { style: 'border:1px solid var(--ink);padding:8px;font-weight:400;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);text-align:center;vertical-align:middle;font-family:inherit', text: h }); }))]),
+        el('tbody', {}, r.examples.map(function (x) { return el('tr', {}, [el('td', { style: 'border:1px solid var(--ink);padding:8px;text-align:center;vertical-align:middle', text: x.answer }), chips(x.ok), chips(x.no)]); }))]));
+    }
+    fill(); load('SAT').then(fill, function () { body.textContent = ''; body.appendChild(el('p', { class: 'muted', text: 'The directions did not load.' })); });
+    document.body.appendChild(panel);
+  }
+  function sprButton(cls) {
+    return el('button', { type: 'button', class: cls || 'btn ghost small', 'data-sprdirections': 'SAT', title: 'How to enter a typed answer, as Bluebook shows it',
+      onclick: function () { if (panel && panel.getAttribute('data-fbpanel') === 'SPR') close(); else openSpr(); }, text: 'Directions' });
+  }
   function refButton(cls) {
     return el('button', { type: 'button', class: cls || 'btn ghost small', 'data-refsheet': 'SAT', title: 'Open the SAT Math reference sheet beside this question',
       onclick: function () { if (panel && panel.getAttribute('data-fbpanel') === 'REF') close(); else openRef(); }, text: 'Reference' });
@@ -162,5 +190,5 @@
     return el('button', { type: 'button', class: cls || 'btn ghost small', 'data-formulas': test === 'ACT' ? 'ACT' : 'SAT', title: 'Open the ' + (test === 'ACT' ? 'ACT' : 'SAT') + ' formula bank beside this question',
       onclick: function () { if (panel && panel.getAttribute('data-fbpanel') === (test === 'ACT' ? 'ACT' : 'SAT')) close(); else open(test); }, text: 'Formulas' });
   }
-  root.FormulaBank = { load: load, renderPage: renderPage, open: open, close: close, button: button, refButton: refButton, openRef: openRef };
+  root.FormulaBank = { load: load, renderPage: renderPage, open: open, close: close, button: button, refButton: refButton, openRef: openRef, sprButton: sprButton, openSpr: openSpr };
 })(this);

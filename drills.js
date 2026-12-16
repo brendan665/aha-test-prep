@@ -717,7 +717,7 @@
       var qcol = el('section', { class: 'dr-q' + (solo ? ' solo' : '') });
       qcol.appendChild(el('div', { class: 'dr-qbar' }, [el('span', { class: 'dr-qnum', text: String(PL.pos + 1) }),
         PL.review ? el('span', { class: 'note', style: 'padding:0 12px', text: it.primary + ' · ' + (isACT(it) ? 'ACT ' + it.form : it.ahaDifficulty) + ' · ' + fmtTime(r.sec) }) :
-        el('span', { class: 'row', style: 'gap:6px' }, [math && root.FormulaBank && PL.a.formulas ? root.FormulaBank.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null, math && root.FormulaBank && !isACT(it) ? root.FormulaBank.refButton('dr-rule') : null, math && root.AHADesmos ? root.AHADesmos.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null,
+        el('span', { class: 'row', style: 'gap:6px' }, [math && root.FormulaBank && PL.a.formulas ? root.FormulaBank.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null, math && root.FormulaBank && !isACT(it) && it.format === 'SPR' ? root.FormulaBank.sprButton('dr-rule') : null, math && root.FormulaBank && !isACT(it) ? root.FormulaBank.refButton('dr-rule') : null, math && root.AHADesmos ? root.AHADesmos.button(isACT(it) ? 'ACT' : 'SAT', 'dr-rule') : null,
           el('button', { type: 'button', class: 'dr-rule', 'aria-pressed': String(!!(PL.rule && PL.rule[q])), 'aria-label': 'Show the rule for this topic', onclick: function () {
             PL.rule = PL.rule || {}; PL.rule[q] = !PL.rule[q];
             if (PL.rule[q]) { r.rt = (r.rt || 0) + 1; if ((r.a == null || r.a === '') && !r.ck) r.rtBefore = (r.rtBefore || 0) + 1; persist(); }

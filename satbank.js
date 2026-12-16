@@ -432,7 +432,7 @@
       ] : [checkBtn = el('button', { class: 'btn', type: 'button', disabled: !(picked && String(picked).trim()), onclick: function () { st.checked[it.id] = Date.now(); redraw(); }, text: 'Check answer' })]),
       checked ? el('div', { class: 'qb-rat' }, [el('h3', { text: 'Explanation' }), rich(it.rationale)]) : null
     ]);
-    var dz = isMath(it) ? el('span', { class: 'row', style: 'gap:6px' }, [root.FormulaBank ? root.FormulaBank.refButton() : null, root.AHADesmos ? root.AHADesmos.button('SAT', 'btn ghost small') : null]) : null;
+    var dz = isMath(it) ? el('span', { class: 'row', style: 'gap:6px' }, [root.FormulaBank && it.format === 'SPR' ? root.FormulaBank.sprButton() : null, root.FormulaBank ? root.FormulaBank.refButton() : null, root.AHADesmos ? root.AHADesmos.button('SAT', 'btn ghost small') : null]) : null;
     var meta = O.student ? el('div', { class: 'qb-meta' }, [dz, el('span', { class: 'pill solid', text: it.cbSkill }), el('span', { class: 'pill', text: it.cbDomain }),
       el('span', { class: 'pill', text: it.cbDifficulty }), el('span', { class: 'pill', text: 'ID ' + it.id })]) : el('div', { class: 'qb-meta' }, [dz, 
       el('span', { class: 'pill solid', text: it.primary }),
