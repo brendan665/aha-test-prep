@@ -443,7 +443,9 @@
       el('span', { class: 'pill', text: 'ID ' + it.id }),
       it.newSinceJul2025 ? el('span', { class: 'pill', text: 'New · ' + (it.added || '') }) : null
     ]);
-    var left = figures(it).concat(it.stimulus || !isMath(it) ? [rich(it.stimulus, it.verse ? 'qb-text qb-verse' : 'qb-text')] : []);
+    /* Dec 15: Parts of speech switch on the tagged Boundaries / Form, Structure, and Sense questions (pos.js) */
+    var P_ = root.POS, posOk = P_ && !isMath(it) && (P_.ready() ? P_.has(it.id) : (P_.load(redraw), false));
+    var left = figures(it).concat(posOk ? [P_.toggle(redraw)] : []).concat(posOk && P_.on() ? [P_.passage(it.id, !!checked)] : it.stimulus || !isMath(it) ? [rich(it.stimulus, it.verse ? 'qb-text qb-verse' : 'qb-text')] : []);
     /* Math questions with no separate passage: one column, figure above the question. */
     if (isMath(it) && !it.stimulus) {
       left.slice().reverse().forEach(function (n) { right_.insertBefore(n, right_.firstChild); });

@@ -229,7 +229,10 @@ body.student-mode .instr-only{display:none!important}
       <button class="nav-link" id="openACT" type="button" data-match="^act(Tests|Play|Done)$">ACT practice tests</button>
       <button class="nav-link instr-only" id="openSATTests" type="button" data-match="^satTests$">SAT practice tests</button>
       <div class="nav-h instr-only">Instruction</div>
+      <div class="nav-h student-only">Study</div>
       <button class="nav-link instr-only" id="openTopics" type="button" data-match="^topic">Lessons</button>
+      <button class="nav-link" id="openReference" type="button" data-match="^reference$">Reference</button>
+      <button class="nav-link instr-only" id="openStrategies" type="button" data-match="^strategies$">Strategies</button>
       <div class="nav-h instr-only">Admin</div>
       <button class="nav-link instr-only" id="openAccess" type="button" data-match="^access$">People and access</button>
     </nav>
@@ -291,6 +294,7 @@ body.student-mode .instr-only{display:none!important}
 <script src="satbank.js"></script>
 <script src="actdrill.js"></script>
 <script src="actbank.js"></script>
+<script src="pos.js"></script>
 <script src="drills.js"></script>
 <script src="actplay.js"></script>
 <script src="topics.js"></script>
@@ -427,6 +431,26 @@ function bankOpts(){
   assignments.forEach(function(a){ if (a.studentId === AHA.studentId && a.status !== 'done') (a.items || []).forEach(function(q){ hide[q] = 1; }); });
   return { student: true, hide: hide };
 }
+/* Reference and Strategies (Dec 15): Reference opens with Parts of speech (pos.js); the formula bank, terms and topics, and vocab
+   come next. Strategies (question-type steps, passage patterns, mindsets) is instructors-only until it has content. */
+var refTab = 'pos';
+function renderReference(){
+  var wrap = el('div',{class:'stack'});
+  wrap.appendChild(el('h1',{text:'Reference'}));
+  var tabs = [['pos','Parts of speech'],['formulas','Formula bank'],['terms','Terms and topics'],['vocab','Vocab']];
+  wrap.appendChild(el('div',{class:'sec-tabs',role:'group','aria-label':'Reference'}, tabs.map(function(t){
+    return el('button',{type:'button','aria-pressed':String(refTab===t[0]),onclick:function(){ refTab=t[0]; render(); },text:t[1]});
+  })));
+  mainEl.appendChild(wrap);
+  if (refTab === 'pos') { if (window.POS) window.POS.renderLab(wrap, bankOpts()); return; }
+  wrap.appendChild(el('p',{class:'muted',text:'Coming soon.'}));
+}
+function renderStrategies(){
+  var wrap = el('div',{class:'stack'});
+  wrap.appendChild(el('h1',{text:'Strategies'}));
+  wrap.appendChild(el('p',{class:'muted',text:'Coming soon: step-by-step methods for each SAT reading question type, common passage patterns, and mindsets and approaches.'}));
+  mainEl.appendChild(wrap);
+}
 function renderSATTests(){
   var wrap = el('div',{class:'stack'});
   wrap.appendChild(el('h1',{text:'SAT practice tests'}));
@@ -453,7 +477,7 @@ function render(){
   if (state.dbErr) mainEl.appendChild(el('div',{class:'banner',text:'The saved data stopped updating (' + state.dbErr + '). Reload the page to reconnect.'}));
   if (state.slow && !loaded.students) mainEl.appendChild(el('div',{class:'banner',text:'Saved students cannot be reached yet. They will appear when the connection answers.'}));
   if (window.AHA && AHA.isStudent()) {   /* students: only their own page, their drills and readings, ACT tests and their reports */
-    var okV = { student: 1, attempt: 1, report: 1, drillPlay: 1, drillDone: 1, drillResults: 1, topicRead: 1, topicLesson: 1, actTests: 1, actPlay: 1, actDone: 1, bank: 1, actBank: 1 };
+    var okV = { student: 1, attempt: 1, report: 1, drillPlay: 1, drillDone: 1, drillResults: 1, topicRead: 1, topicLesson: 1, actTests: 1, actPlay: 1, actDone: 1, bank: 1, actBank: 1, reference: 1 };
     if (!okV[state.view] || (state.studentId && state.studentId !== AHA.studentId && state.view === 'student')) { state.view = 'student'; state.studentId = AHA.studentId; }
     if (state.view === 'student' && !studentById(AHA.studentId)) { mainEl.appendChild(el('p',{class:'muted',text: loaded.students ? 'Your student page isn’t set up yet. Ask your AH&A instructor.' : 'Loading your page…'})); return; }
   }
@@ -463,6 +487,8 @@ function render(){
   if (window.Topics && window.Topics.isView(state.view)) { window.Topics.render(state.view, mainEl); return; }
   if (state.view === 'actBank') { if (window.ACTBank) window.ACTBank.render(mainEl, bankOpts()); else mainEl.appendChild(el('p',{class:'muted',text:'The ACT question bank did not load. Reload the page to try again.'})); return; }
   if (state.view === 'satTests') return renderSATTests();
+  if (state.view === 'reference') return renderReference();
+  if (state.view === 'strategies') return renderStrategies();
   if (state.view === 'bank') { if (window.SATBank) window.SATBank.render(mainEl, bankOpts()); else mainEl.appendChild(el('p',{class:'muted',text:'The question bank did not load. Reload the page to try again.'})); return; }
   if (state.view === 'student' && studentById(state.studentId)) return renderStudent();
   if (state.view === 'attempt' && attempts.filter(function(a){return a.id===state.attemptId;})[0]) return renderAttempt();
@@ -841,6 +867,8 @@ function openStudentDialog(s){
 document.getElementById('addStudent').addEventListener('click', function(){ openStudentDialog(null); });
 document.getElementById('openBank').addEventListener('click', function(){ state.studentId = null; go('bank'); });
 document.getElementById('openActBank').addEventListener('click', function(){ state.studentId = null; go('actBank'); });
+document.getElementById('openReference').addEventListener('click', function(){ state.studentId = null; go('reference'); });
+document.getElementById('openStrategies').addEventListener('click', function(){ state.studentId = null; go('strategies'); });
 document.getElementById('openSATTests').addEventListener('click', function(){ state.studentId = null; go('satTests'); });
 document.getElementById('openDrills').addEventListener('click', function(){ state.studentId = null; go('drills'); });
 document.getElementById('openACT').addEventListener('click', function(){ state.studentId = null; go('actTests'); });

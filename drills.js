@@ -754,7 +754,11 @@
           pass.appendChild(parts.rich(showFull ? it.full : it.stimulus, 'qb-text dr-act'));
         } else {
           parts.figures(it).forEach(function (f) { pass.appendChild(f); });
-          if (it.stimulus || !math) pass.appendChild(parts.rich(it.stimulus, it.verse ? 'qb-text qb-verse' : 'qb-text'));
+          /* Dec 15: Parts of speech switch on tagged SAT grammar questions; the blank stays blank until the answer is shown */
+          var P_ = root.POS, posOk = P_ && !math && (P_.ready() ? P_.has(it.id) : (P_.load(function () { if (PL) C.render(); }), false));
+          if (posOk) pass.appendChild(P_.toggle(function () { C.render(); }));
+          if (posOk && P_.on()) pass.appendChild(P_.passage(it.id, !!showFeedback));
+          else if (it.stimulus || !math) pass.appendChild(parts.rich(it.stimulus, it.verse ? 'qb-text qb-verse' : 'qb-text'));
         }
         body.appendChild(pass);
       }
