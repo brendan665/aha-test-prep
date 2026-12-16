@@ -297,6 +297,7 @@ body.student-mode .instr-only{display:none!important}
 <script src="pos.js"></script>
 <script src="desmos.js"></script>
 <script src="formulas.js"></script>
+<script src="grammar.js"></script>
 <script src="practicetimer.js"></script>
 <script src="drills.js"></script>
 <script src="actplay.js"></script>
@@ -401,7 +402,20 @@ Promise.all([window.claude ? window.claude.use('db') : null, window.claude ? win
   db.collection('assignments').onSnapshot(function(s){ assignments = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); render(); }, function(e){ state.dbErr = e.code; render(); });
   /* Dec 15: timed practice rounds; a missing rule (not yet pasted into Firebase) only hides this section */
   db.collection('practiceRounds').onSnapshot(function(s){ rounds = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); state.roundsErr = null; render(); }, function(e){ state.roundsErr = e.code || 'error'; render(); });
+  /* Dec 16: grammar checklist ratings (grammar.js); the Grammar page redraws itself after a rating, so only other views re-render here */
+  db.collection('grammarRatings').onSnapshot(function(s){ gratings = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); if (window.GrammarRef) GrammarRef.setStore({ err: null }); if (state.view !== 'reference') render(); }, function(e){ if (window.GrammarRef) GrammarRef.setStore({ err: e.code || 'error' }); if (state.view !== 'reference') render(); });
   db.collection('official').onSnapshot(function(s){ officials = s.docs.map(function(d){ var o=Object.assign({},d.data()); o.id=d.id; return o; }); loaded.official=true; render(); }, function(e){ state.dbErr = e.code; render(); });
+});
+
+/* ---------- grammar checklist ratings (Dec 16) ---------- */
+var gratings = [];
+if (window.GrammarRef) GrammarRef.setStore({
+  list: function(){ return gratings; },
+  save: function(id, rec, done){
+    if (!db) return;
+    gratings = gratings.filter(function(r){ return r.id !== id; }).concat([Object.assign({ id: id }, rec)]); if (done) done();
+    db.collection('grammarRatings').doc(id).set(rec).catch(function(){ flash('This rating could not be saved.'); });
+  }
 });
 
 /* ---------- timed practice rounds (Dec 15) ---------- */
@@ -473,13 +487,14 @@ var refTab = 'pos';
 function renderReference(){
   var wrap = el('div',{class:'stack'});
   wrap.appendChild(el('h1',{text:'Reference'}));
-  var tabs = [['pos','Parts of speech'],['formulas','Formula bank'],['terms','Terms and topics'],['vocab','Vocab']];
+  var tabs = [['pos','Parts of speech'],['formulas','Formula bank'],['grammar','Grammar'],['terms','Terms and topics'],['vocab','Vocab']];
   wrap.appendChild(el('div',{class:'sec-tabs',role:'group','aria-label':'Reference'}, tabs.map(function(t){
     return el('button',{type:'button','aria-pressed':String(refTab===t[0]),onclick:function(){ refTab=t[0]; render(); },text:t[1]});
   })));
   mainEl.appendChild(wrap);
   if (refTab === 'pos') { if (window.POS) window.POS.renderLab(wrap, bankOpts()); return; }
   if (refTab === 'formulas') { if (window.FormulaBank) window.FormulaBank.renderPage(wrap); return; }
+  if (refTab === 'grammar') { if (window.GrammarRef) window.GrammarRef.renderPage(wrap); return; }
   wrap.appendChild(el('p',{class:'muted',text:'Coming soon.'}));
 }
 function renderStrategies(){
@@ -607,6 +622,7 @@ function renderStudent(){
   if (window.Topics) wrap.appendChild(window.Topics.studentSection(s.id));
   if (window.Drills) wrap.appendChild(window.Drills.studentSection(s.id));
   wrap.appendChild(roundsSection(s.id));
+  if (window.GrammarRef) wrap.appendChild(GrammarRef.studentSection(s.id));
   mainEl.appendChild(wrap);
 }
 function superCard(title, rows, note){

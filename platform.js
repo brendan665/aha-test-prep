@@ -125,7 +125,7 @@
   function colRef(name) { var c = fs.collection(name); return { doc: function (id) { return id === undefined ? c.doc() : c.doc(id); }, add: function (v) { return c.add(v); } }; }
   function studentDb() {
     var sid = AHA.studentId;
-    var OWN = { assignments: 1, attempts: 1, official: 1, practiceRounds: 1 }, NONE = { drillSets: 1, lessonVersions: 1, users: 1, invites: 1, content: 1 };
+    var OWN = { assignments: 1, attempts: 1, official: 1, practiceRounds: 1, grammarRatings: 1 }, NONE = { drillSets: 1, lessonVersions: 1, users: 1, invites: 1, content: 1 };
     return {
       doc: function (p) { return fs.doc(p); },
       collection: function (name) {
@@ -148,7 +148,7 @@
   } };
 
   /* ---------- test content behind sign-in ---------- */
-  var CONTENT_RE = /^(testdata\.json|satbank\.json|lessons_seed\.json|lessons_drafts\.json|lessons_updates\.json|posdata\.json|formulas_(sat|act)\.json|actforms\/[\w-]+\.json|figpacks\/[\w-]+\.json)$/;
+  var CONTENT_RE = /^(testdata\.json|satbank\.json|lessons_seed\.json|lessons_drafts\.json|lessons_updates\.json|posdata\.json|formulas_(sat|act)\.json|grammar_(sat|act)\.json|actforms\/[\w-]+\.json|figpacks\/[\w-]+\.json)$/;
   var manifest = null;
   function getManifest() { if (!manifest) manifest = fs.collection('content').doc('_manifest').get().then(function (d) { return d.exists ? d.data() : { files: {} }; }); return manifest; }
   var idb = null;
