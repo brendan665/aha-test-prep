@@ -125,7 +125,7 @@
   function colRef(name) { var c = fs.collection(name); return { doc: function (id) { return id === undefined ? c.doc() : c.doc(id); }, add: function (v) { return c.add(v); } }; }
   function studentDb() {
     var sid = AHA.studentId;
-    var OWN = { assignments: 1, attempts: 1, official: 1 }, NONE = { drillSets: 1, lessonVersions: 1, users: 1, invites: 1, content: 1 };
+    var OWN = { assignments: 1, attempts: 1, official: 1, practiceRounds: 1 }, NONE = { drillSets: 1, lessonVersions: 1, users: 1, invites: 1, content: 1 };
     return {
       doc: function (p) { return fs.doc(p); },
       collection: function (name) {

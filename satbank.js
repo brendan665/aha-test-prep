@@ -382,8 +382,8 @@
   var byIdSAT = null;
   function tstats() {
     if (!byIdSAT) { byIdSAT = {}; BANK.items.forEach(function (x) { byIdSAT[x.id] = x; }); }
-    var c = 0, r = 0; Object.keys(st.checked).forEach(function (k) { if (!st.checked[k]) return; c++; if (byIdSAT[k] && isRight(byIdSAT[k], st.picked[k])) r++; });
-    return { checked: c, right: r };
+    var c = 0, r = 0, ids = {}; Object.keys(st.checked).forEach(function (k) { if (!st.checked[k]) return; c++; var ok = !!(byIdSAT[k] && isRight(byIdSAT[k], st.picked[k])); if (ok) r++; ids[k] = { ok: ok, t: +st.checked[k] || 0, sec: byIdSAT[k] ? byIdSAT[k].section || 'RW' : null }; });
+    return { checked: c, right: r, ids: ids };
   }
   function timerBar() { return root.PracticeTimer ? root.PracticeTimer.bar('sat', tstats) : null; }
   function practiceView(list) {
@@ -417,7 +417,7 @@
     if (spr) {
       var inp = el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', spellcheck: 'false', value: picked || '', disabled: !!checked, maxlength: '6',
         oninput: function (e) { st.picked[it.id] = e.target.value; if (checkBtn) checkBtn.disabled = !e.target.value.trim(); },
-        onkeydown: function (e) { if (e.key === 'Enter' && e.target.value.trim()) { st.checked[it.id] = true; redraw(); } } });
+        onkeydown: function (e) { if (e.key === 'Enter' && e.target.value.trim()) { st.checked[it.id] = Date.now(); redraw(); } } });
       inp.id = 'qb-spr';
       choices = el('div', { class: 'qb-spr' }, [el('label', { for: 'qb-spr', text: 'Your answer' }), inp,
         el('span', { class: 'note', text: 'A number, decimal or fraction, like 3.5 or 7/2.' })]);
@@ -429,7 +429,7 @@
       el('div', { class: 'row', style: 'margin-top:12px' }, checked ? [
         el('span', { style: 'font-weight:700', text: isRight(it, picked) ? 'Correct.' + (spr && it.spr.accepted.length > 1 ? ' Accepted answers: ' + it.spr.accepted.join(', ') + '.' : '') : 'Not quite. The answer is ' + answerText + '.' }),
         el('button', { class: 'btn ghost small', type: 'button', onclick: function () { delete st.checked[it.id]; delete st.picked[it.id]; redraw(); }, text: 'Try again' })
-      ] : [checkBtn = el('button', { class: 'btn', type: 'button', disabled: !(picked && String(picked).trim()), onclick: function () { st.checked[it.id] = true; redraw(); }, text: 'Check answer' })]),
+      ] : [checkBtn = el('button', { class: 'btn', type: 'button', disabled: !(picked && String(picked).trim()), onclick: function () { st.checked[it.id] = Date.now(); redraw(); }, text: 'Check answer' })]),
       checked ? el('div', { class: 'qb-rat' }, [el('h3', { text: 'Explanation' }), rich(it.rationale)]) : null
     ]);
     var dz = isMath(it) && root.AHADesmos ? root.AHADesmos.button('SAT', 'btn ghost small') : null;

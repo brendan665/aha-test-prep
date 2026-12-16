@@ -78,8 +78,8 @@
   /* Dec 15: timed practice rounds (practicetimer.js) */
   function tstats() {
     var m = {}; root.ACTItems.all().forEach(function (x) { m[x.id] = x; });
-    var c = 0, r = 0; Object.keys(st.checked).forEach(function (k) { if (!st.checked[k]) return; c++; if (m[k] && st.picked[k] === m[k].answer) r++; });
-    return { checked: c, right: r };
+    var c = 0, r = 0, ids = {}; Object.keys(st.checked).forEach(function (k) { if (!st.checked[k]) return; c++; var ok = !!(m[k] && st.picked[k] === m[k].answer); if (ok) r++; ids[k] = { ok: ok, t: +st.checked[k] || 0, sec: m[k] ? m[k].sec : null }; });
+    return { checked: c, right: r, ids: ids };
   }
   function timerBar() { return root.PracticeTimer ? root.PracticeTimer.bar('act', tstats) : null; }
   function practiceView(list) {
@@ -106,7 +106,7 @@
       el('div', { class: 'row', style: 'margin-top:12px' }, checked ? [
         el('span', { style: 'font-weight:700', text: picked === it.answer ? 'Correct.' : 'Not quite. The answer is ' + letter(it, it.answer) + '.' }),
         el('button', { class: 'btn ghost small', type: 'button', onclick: function () { delete st.checked[it.id]; delete st.picked[it.id]; redraw(); }, text: 'Try again' })
-      ] : [el('button', { class: 'btn', type: 'button', disabled: !picked, onclick: function () { st.checked[it.id] = true; redraw(); }, text: 'Check answer' })]),
+      ] : [el('button', { class: 'btn', type: 'button', disabled: !picked, onclick: function () { st.checked[it.id] = Date.now(); redraw(); }, text: 'Check answer' })]),
       checked ? el('p', { class: 'note', style: 'margin:8px 0 0', text: 'ACT does not publish explanations.' + (O.student ? '' : ' Sub-skill: ' + it.primary + (it.secondary && it.secondary !== 'None' ? (it.equal ? ' and ' : ' (also ') + it.secondary + (it.equal ? '' : ')') : '') + '.') }) : null
     ]);
     var meta = el('div', { class: 'qb-meta' }, [it.sec === 'M' && root.AHADesmos ? root.AHADesmos.button('ACT', 'btn ghost small') : null,
