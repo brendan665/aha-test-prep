@@ -113,7 +113,7 @@
   function renderList(main) {
     var tabs = [['RW', 'Reading and Writing · ACT English'], ['Math', 'Math'], ['ACTR', 'ACT Reading'], ['ACTS', 'ACT Science']];
     main.appendChild(el('div', { class: 'row', style: 'justify-content:space-between;align-items:flex-end' }, [
-      el('div', {}, [el('h1', { text: 'Topics' }), el('p', { class: 'muted', style: 'margin:4px 0 0', text: 'AH&A sub-skills, each with a lesson page and SAT and ACT practice questions.' })]),
+      el('div', {}, [el('h1', { text: 'Readings' }), el('p', { class: 'muted', style: 'margin:4px 0 0', text: 'AH&A sub-skills, each with a reading (lesson page) and SAT and ACT practice questions.' })]),
       el('label', { class: 'note', style: 'display:flex;flex-direction:column;gap:2px' }, ['Search', el('input', { type: 'search', value: V.q, placeholder: 'Topic or sub-skill', style: 'font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;width:220px',
         oninput: function (e) { V.q = e.target.value; C.render(); var s = document.querySelector('.tp-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, class: 'tp-search' })])
     ]));
@@ -310,7 +310,7 @@
     var stu = !!(root.AHA && root.AHA.isStudent());   /* website: students see the published page only, no editing */
     if (stu) { e = null; shownV = null; }
     var src = e ? null : shownV || (l.version || stu ? l : Object.assign({}, l, l.draft || {}));
-    main.appendChild(el('div', { class: 'note' }, [el('button', { type: 'button', class: 'tp-link', text: 'Topics', onclick: function () { var go2 = function () { V.editing = null; C.go('topics'); }; if (e && e.dirty) C.confirmBox('Leave this page?', 'Your changes since the last save will be saved as a draft.', 'Leave', 'Stay').then(function (y) { if (y) { readEditors(); saveDraft(true).then(go2, function () {}); } }); else go2(); } }), ' › ' + (l.group || '') ]));
+    main.appendChild(el('div', { class: 'note' }, [el('button', { type: 'button', class: 'tp-link', text: 'Readings', onclick: function () { var go2 = function () { V.editing = null; C.go('topics'); }; if (e && e.dirty) C.confirmBox('Leave this page?', 'Your changes since the last save will be saved as a draft.', 'Leave', 'Stay').then(function (y) { if (y) { readEditors(); saveDraft(true).then(go2, function () {}); } }); else go2(); } }), ' › ' + (l.group || '') ]));
     var actions = [];
     if (e) {
       actions.push(el('button', { class: 'btn ghost', type: 'button', text: 'Save draft', onclick: function () { saveDraft(); } }));
@@ -440,9 +440,9 @@
     css(); subscribe();
     var wrap = el('div', { class: 'stack', style: 'gap:10px' });
     var list = topicAsgs(sid);
-    wrap.appendChild(el('div', { class: 'spread', style: 'align-items:baseline' }, [el('h2', { text: 'Topics' }),
-      el('button', { class: 'btn ghost instr-only', type: 'button', disabled: !writable() || !(lessons || []).some(function (l) { return l.version; }), onclick: function () { pickTopic(sid); }, text: 'Assign a topic…' })]));
-    if (!list.length) { wrap.appendChild(el('p', { class: 'muted', text: 'No topics assigned yet.' })); return wrap; }
+    wrap.appendChild(el('div', { class: 'spread', style: 'align-items:baseline' }, [el('h2', { text: 'Readings' }),
+      el('button', { class: 'btn ghost instr-only', type: 'button', disabled: !writable() || !(lessons || []).some(function (l) { return l.version; }), onclick: function () { pickTopic(sid); }, text: 'Assign a reading…' })]));
+    if (!list.length) { wrap.appendChild(el('p', { class: 'muted', text: 'No readings assigned yet.' })); return wrap; }
     list.forEach(function (a) { wrap.appendChild(topicCard(a)); });
     return wrap;
   }
