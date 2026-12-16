@@ -7,7 +7,7 @@
    window.ACTBank = { render(target, opts) } */
 (function (root) {
   'use strict';
-  var st = { sec: 'E', form: '', topic: '', group: '', sub: '', withSecondary: true, q: '', mode: 'list', pos: 0, picked: {}, checked: {}, full: {} };
+  var st = { sec: 'E', form: '', topic: '', group: '', sub: '', withSecondary: true, q: '', mode: 'practice', pos: 0, picked: {}, checked: {}, full: {} };
   var O = { student: false, hide: {} }, container = null, current = null, err = false;
   function P() { return root.SATBank.parts; }
   function el(t, a, k) { return P().el(t, a, k); }
@@ -75,6 +75,13 @@
     return el('div', { class: 'table-wrap' }, [el('table', {}, [el('thead', {}, [el('tr', {}, cols.map(function (t) { return el('th', { text: t }); }))]), tb])]);
   }
 
+  /* Dec 15: timed practice rounds (practicetimer.js) */
+  function tstats() {
+    var m = {}; root.ACTItems.all().forEach(function (x) { m[x.id] = x; });
+    var c = 0, r = 0; Object.keys(st.checked).forEach(function (k) { if (!st.checked[k]) return; c++; if (m[k] && st.picked[k] === m[k].answer) r++; });
+    return { checked: c, right: r };
+  }
+  function timerBar() { return root.PracticeTimer ? root.PracticeTimer.bar('act', tstats) : null; }
   function practiceView(list) {
     if (st.pos >= list.length) st.pos = Math.max(0, list.length - 1);
     var it = list[st.pos], picked = st.picked[it.id], checked = st.checked[it.id];
@@ -114,7 +121,7 @@
       P().figures(it).slice().reverse().forEach(function (n) { q.insertBefore(n, q.firstChild); });
       q.insertBefore(el('div', { class: 'note', text: it.sourceLabel }), q.firstChild);
       q.style.maxWidth = '760px';
-      return el('div', { class: 'stack' }, [nav, meta, q]);
+      return el('div', { class: 'stack' }, [timerBar(), nav, meta, q]);
     }
     var showFull = !it.excerpt || st.full[it.id];
     var pass = el('div', { class: 'qb-pane' }, [el('div', { class: 'note', style: 'margin-bottom:8px', text: it.sourceLabel }),
@@ -122,7 +129,7 @@
       it.excerpt ? el('p', { class: 'note', style: 'margin:0 0 12px' }, [showFull ? 'Full passage. ' : 'The sentence with the underline, with one sentence before and after. ',
         el('button', { type: 'button', class: 'btn ghost small', onclick: function () { st.full[it.id] = !st.full[it.id]; redraw(); }, text: showFull ? 'Show the excerpt' : 'Show full passage' })]) : null,
       P().rich(showFull ? it.full : it.stimulus, 'qb-text dr-act')]);
-    return el('div', { class: 'stack' }, [nav, meta, el('div', { class: 'qb-split' }, [pass, q])]);
+    return el('div', { class: 'stack' }, [timerBar(), nav, meta, el('div', { class: 'qb-split' }, [pass, q])]);
   }
 
   function render(target, opts) {
@@ -143,14 +150,14 @@
       : A.length + ' questions from the legacy ACT forms (English: ' + forms.join(', ') + '; Math: ' + mforms.join(', ') + '), the same questions the drills draw on. The enhanced forms stay whole as full practice tests.' }));
     wrap.appendChild(el('div', { class: 'sec-tabs', role: 'group', 'aria-label': 'Section' }, [['E', 'English'], ['M', 'Math']].map(function (s) {
       return el('button', { type: 'button', 'aria-pressed': String(st.sec === s[0]), onclick: function () {
-        if (st.sec === s[0]) return; st.sec = s[0]; st.form = st.topic = st.group = st.sub = ''; st.pos = 0; st.mode = 'list'; redraw(); }, text: s[1] });
+        if (st.sec === s[0]) return; st.sec = s[0]; st.form = st.topic = st.group = st.sub = ''; st.pos = 0; redraw(); }, text: s[1] });
     })));
     wrap.appendChild(filterBar());
     var list = filtered();
     wrap.appendChild(el('div', { class: 'spread' }, [
       el('div', { class: 'sec-tabs', role: 'group', 'aria-label': 'View' }, [
-        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'list'), onclick: function () { st.mode = 'list'; redraw(); }, text: 'List' }),
-        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'practice'), disabled: !list.length, onclick: function () { st.mode = 'practice'; redraw(); }, text: 'Practice' })
+        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'practice'), disabled: !list.length, onclick: function () { st.mode = 'practice'; redraw(); }, text: 'Practice' }),
+        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'list'), onclick: function () { st.mode = 'list'; redraw(); }, text: 'List' })
       ]),
       el('span', { class: 'note', text: list.length + (list.length === 1 ? ' question matches' : ' questions match') })
     ]));

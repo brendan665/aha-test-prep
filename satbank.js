@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var BANK = null, loadErr = null, loading = false;
-  var st = { section: 'RW', mode: 'list', fmt: '', qtype: '', strat: '', domain: '', group: '', sub: '', withSecondary: true, diff: '', newOnly: false, q: '',
+  var st = { section: 'RW', mode: 'practice', fmt: '', qtype: '', strat: '', domain: '', group: '', sub: '', withSecondary: true, diff: '', newOnly: false, q: '',
              ptype: '', study: false, cvc: false, mid: false, aud: false, quo: false, tpl: '', stance: '', weaken: false,
              sortKey: 'group', sortDir: 1, pos: 0, picked: {}, checked: {} };
   var container = null;
@@ -378,6 +378,14 @@
     return acc.some(function (x) { var w = numOf(x); return w != null && Math.abs(w - v) < 1e-9 * Math.max(1, Math.abs(w)); });
   }
   function sprAnswer(it) { return ((it.spr && it.spr.accepted) || []).join(' or ') || 'in the explanation'; }
+  /* Dec 15: timed practice rounds (practicetimer.js) count everything checked in this bank */
+  var byIdSAT = null;
+  function tstats() {
+    if (!byIdSAT) { byIdSAT = {}; BANK.items.forEach(function (x) { byIdSAT[x.id] = x; }); }
+    var c = 0, r = 0; Object.keys(st.checked).forEach(function (k) { if (!st.checked[k]) return; c++; if (byIdSAT[k] && isRight(byIdSAT[k], st.picked[k])) r++; });
+    return { checked: c, right: r };
+  }
+  function timerBar() { return root.PracticeTimer ? root.PracticeTimer.bar('sat', tstats) : null; }
   function practiceView(list) {
     if (st.pos >= list.length) st.pos = Math.max(0, list.length - 1);
     var it = list[st.pos];
@@ -451,9 +459,9 @@
     if (isMath(it) && !it.stimulus) {
       left.slice().reverse().forEach(function (n) { right_.insertBefore(n, right_.firstChild); });
       right_.style.maxWidth = '760px';
-      return el('div', { class: 'stack' }, [nav, meta, right_]);
+      return el('div', { class: 'stack' }, [timerBar(), nav, meta, right_]);
     }
-    return el('div', { class: 'stack' }, [nav, meta, el('div', { class: 'qb-split' }, [el('div', { class: 'qb-pane' }, left), right_])]);
+    return el('div', { class: 'stack' }, [timerBar(), nav, meta, el('div', { class: 'qb-split' }, [el('div', { class: 'qb-pane' }, left), right_])]);
   }
 
   function render(target, opts) {
@@ -473,14 +481,14 @@
     wrap.appendChild(el('div', { class: 'sec-tabs', role: 'group', 'aria-label': 'Section' }, secs.map(function (s) {
       return el('button', { type: 'button', 'aria-pressed': String(st.section === s[0]), onclick: function () {
         if (st.section === s[0]) return;
-        st.section = s[0]; so.domain = so.skill = ''; st.domain = st.group = st.sub = st.qtype = st.strat = st.fmt = st.ptype = st.tpl = st.stance = ''; st.newOnly = st.study = false; st.pos = 0; st.mode = 'list'; redraw(); }, text: s[1] });
+        st.section = s[0]; so.domain = so.skill = ''; st.domain = st.group = st.sub = st.qtype = st.strat = st.fmt = st.ptype = st.tpl = st.stance = ''; st.newOnly = st.study = false; st.pos = 0; redraw(); }, text: s[1] });
     })));
     wrap.appendChild(O.student ? filterBarStudent() : filterBar());
     var list = filtered();
     wrap.appendChild(el('div', { class: 'spread' }, [
       el('div', { class: 'sec-tabs', role: 'group', 'aria-label': 'View' }, [
-        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'list'), onclick: function () { st.mode = 'list'; redraw(); }, text: 'List' }),
-        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'practice'), disabled: !list.length, onclick: function () { st.mode = 'practice'; redraw(); }, text: 'Practice' })
+        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'practice'), disabled: !list.length, onclick: function () { st.mode = 'practice'; redraw(); }, text: 'Practice' }),
+        el('button', { type: 'button', 'aria-pressed': String(st.mode === 'list'), onclick: function () { st.mode = 'list'; redraw(); }, text: 'List' })
       ]),
       el('span', { class: 'note', text: list.length + (list.length === 1 ? ' question matches' : ' questions match') })
     ]));
