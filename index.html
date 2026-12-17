@@ -427,10 +427,10 @@ if (window.VocabRef) VocabRef.setStore(ratingStore);
 window.AHASaveRound = function(rec){
   if (!db || !(window.AHA && AHA.isStudent() && AHA.studentId)) return;
   rec.studentId = AHA.studentId; rec.createdAt = new Date().toISOString();
-  db.collection('practiceRounds').doc().set(rec).then(function(){ flash('Saved this round to your page.'); }, function(){ flash('This round could not be saved.'); });
+  db.collection('practiceRounds').doc().set(rec).then(function(){ flash(rec.kind === 'lab' ? 'Saved this Clause Lab round to your page.' : 'Saved this round to your page.'); }, function(){ flash('This round could not be saved.'); });
 };
 function roundsSection(sid){
-  var mine = rounds.filter(function(r){ return r.studentId === sid; }).sort(function(a,b){ return (b.endedAt||'').localeCompare(a.endedAt||''); });
+  var mine = rounds.filter(function(r){ return r.studentId === sid && r.kind !== 'lab'; }).sort(function(a,b){ return (b.endedAt||'').localeCompare(a.endedAt||''); });
   var wrap = el('div',{class:'stack',style:'gap:8px'});
   wrap.appendChild(el('h2',{text:'Timed practice rounds'}));
   if (state.roundsErr && !(window.AHA && AHA.isStudent())) { wrap.appendChild(el('p',{class:'note',text:'Rounds can’t be shown until the updated database rules are published in Firebase.'})); return wrap; }
@@ -636,6 +636,7 @@ function renderStudent(){
   wrap.appendChild(roundsSection(s.id));
   if (window.GrammarRef) wrap.appendChild(GrammarRef.studentSection(s.id));
   if (window.VocabRef) wrap.appendChild(VocabRef.studentSection(s.id));
+  if (window.ClauseLab) wrap.appendChild(ClauseLab.studentSection(s.id, rounds));
   mainEl.appendChild(wrap);
 }
 function superCard(title, rows, note){
