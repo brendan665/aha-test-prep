@@ -148,7 +148,7 @@
   } };
 
   /* ---------- test content behind sign-in ---------- */
-  var CONTENT_RE = /^(testdata\.json|satbank\.json|lessons_seed\.json|lessons_drafts\.json|lessons_updates\.json|posdata\.json|formulas_(sat|act)\.json|grammar_(sat|act)\.json|vocab\.json|clauses\.json|actforms\/[\w-]+\.json|figpacks\/[\w-]+\.json)$/;
+  var CONTENT_RE = /^(testdata\.json|satbank\.json|lessons_seed\.json|lessons_drafts\.json|lessons_updates\.json|posdata\.json|formulas_(sat|act)\.json|grammar_(sat|act)\.json|vocab\.json|clauses\.json|patterns\.json|actforms\/[\w-]+\.json|figpacks\/[\w-]+\.json)$/;
   var manifest = null;
   function getManifest() { if (!manifest) manifest = fs.collection('content').doc('_manifest').get().then(function (d) { return d.exists ? d.data() : { files: {} }; }); return manifest; }
   var idb = null;

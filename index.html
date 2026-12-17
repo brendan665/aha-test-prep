@@ -300,6 +300,7 @@ body.student-mode .instr-only{display:none!important}
 <script src="grammar.js"></script>
 <script src="vocab.js"></script>
 <script src="clauselab.js"></script>
+<script src="patternlab.js"></script>
 <script src="practicetimer.js"></script>
 <script src="drills.js"></script>
 <script src="actplay.js"></script>
@@ -427,7 +428,7 @@ if (window.VocabRef) VocabRef.setStore(ratingStore);
 window.AHASaveRound = function(rec){
   if (!db || !(window.AHA && AHA.isStudent() && AHA.studentId)) return;
   rec.studentId = AHA.studentId; rec.createdAt = new Date().toISOString();
-  db.collection('practiceRounds').doc().set(rec).then(function(){ flash(rec.kind === 'lab' ? 'Saved this Clause Lab round to your page.' : 'Saved this round to your page.'); }, function(){ flash('This round could not be saved.'); });
+  db.collection('practiceRounds').doc().set(rec).then(function(){ flash(rec.kind === 'lab' ? 'Saved this ' + (rec.bank || 'lab') + ' round to your page.' : 'Saved this round to your page.'); }, function(){ flash('This round could not be saved.'); });
 };
 function roundsSection(sid){
   var mine = rounds.filter(function(r){ return r.studentId === sid && r.kind !== 'lab'; }).sort(function(a,b){ return (b.endedAt||'').localeCompare(a.endedAt||''); });
@@ -497,7 +498,7 @@ window.AHAOpenRef = function(tab){ refTab = tab || 'pos'; state.studentId = null
 function renderReference(){
   var wrap = el('div',{class:'stack'});
   wrap.appendChild(el('h1',{text:'Reference'}));
-  var tabs = [['pos','Parts of Speech Lab'],['clauses','Clause Lab'],['formulas','Formula bank'],['grammar','Grammar'],['terms','Terms and topics'],['vocab','Vocab']];
+  var tabs = [['pos','Parts of Speech Lab'],['clauses','Clause Lab'],['patterns','Passage Patterns Lab'],['formulas','Formula bank'],['grammar','Grammar'],['terms','Terms and topics'],['vocab','Vocab']];
   wrap.appendChild(el('div',{class:'sec-tabs',role:'group','aria-label':'Reference'}, tabs.map(function(t){
     return el('button',{type:'button','aria-pressed':String(refTab===t[0]),onclick:function(){ refTab=t[0]; render(); },text:t[1]});
   })));
@@ -505,6 +506,7 @@ function renderReference(){
   if (refTab === 'pos') { if (window.POS) window.POS.renderLab(wrap, bankOpts()); return; }
   if (refTab === 'formulas') { if (window.FormulaBank) window.FormulaBank.renderPage(wrap); return; }
   if (refTab === 'grammar') { if (window.GrammarRef) window.GrammarRef.renderPage(wrap); return; }
+  if (refTab === 'patterns') { if (window.PatternLab) window.PatternLab.renderPage(wrap); return; }
   if (refTab === 'clauses') { if (window.ClauseLab) window.ClauseLab.renderPage(wrap); return; }
   if (refTab === 'vocab') { if (window.VocabRef) window.VocabRef.renderPage(wrap, bankOpts()); return; }
   wrap.appendChild(el('p',{class:'muted',text:'Coming soon.'}));
@@ -637,6 +639,7 @@ function renderStudent(){
   if (window.GrammarRef) wrap.appendChild(GrammarRef.studentSection(s.id));
   if (window.VocabRef) wrap.appendChild(VocabRef.studentSection(s.id));
   if (window.ClauseLab) wrap.appendChild(ClauseLab.studentSection(s.id, rounds));
+  if (window.PatternLab) wrap.appendChild(PatternLab.studentSection(s.id, rounds));
   mainEl.appendChild(wrap);
 }
 function superCard(title, rows, note){
