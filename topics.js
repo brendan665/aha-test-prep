@@ -281,24 +281,36 @@
     var byId = {}; (lessons || []).forEach(function (l) { byId[l.id] = l; });
     var pending = updates.filter(function (u) { var l = byId[u.id]; return l && (l.appliedUpdates || []).indexOf(u.key) < 0; });
     if (!pending.length) return;
-    main.appendChild(el('div', { class: 'banner row', style: 'justify-content:space-between' }, [
-      el('span', { text: pending.length + ' suggested update' + (pending.length === 1 ? '' : 's') + ' to existing lesson pages: ' + pending.map(function (u) { return byId[u.id].title || u.title; }).join(', ') + '.' }),
-      el('button', { class: 'btn small', type: 'button', disabled: updatesBusy, onclick: function () { bringUpdates(pending, byId); }, text: updatesBusy ? 'Bringing them in…' : 'Bring in as drafts' })]));
+    /* Dec 17: a page with an unpublished draft open (e.g. a Claude draft brought in but not yet published) used to be skipped
+       silently, so the button seemed to do nothing. Now the banner names those pages and offers to replace their open draft. */
+    var open = pending.filter(function (u) { return byId[u.id].draft; });
+    var label = function (u) { return byId[u.id].title || u.title; };
+    main.appendChild(el('div', { class: 'banner stack', 'data-updates': '1', style: 'gap:8px' }, [
+      el('div', { class: 'row', style: 'justify-content:space-between;gap:10px;flex-wrap:wrap' }, [
+        el('span', { text: pending.length + ' suggested update' + (pending.length === 1 ? '' : 's') + ' to existing lesson pages: ' + pending.map(label).join(', ') + '.' }),
+        el('button', { class: 'btn small', type: 'button', disabled: updatesBusy, 'data-updates-go': '1', onclick: function () { if (open.length && !updatesReplace) { updatesAsk = true; C.render(); return; } bringUpdates(pending, byId, updatesReplace); },
+          text: updatesBusy ? 'Bringing them in…' : 'Bring in as drafts' })]),
+      open.length ? el('div', { class: 'note', style: 'margin:0' }, [(open.length === 1 ? label(open[0]) + ' already has' : open.map(label).join(', ') + ' already have') +
+        ' an unpublished draft open. Bringing in the update replaces that draft with the new version (the published page stays as it is). ',
+        updatesAsk ? el('span', {}, [el('button', { class: 'btn small', type: 'button', 'data-updates-replace': '1', style: 'margin-left:6px', onclick: function () { updatesReplace = true; updatesAsk = false; bringUpdates(pending, byId, true); }, text: 'Replace the open draft' + (open.length === 1 ? '' : 's') }),
+          el('button', { class: 'btn small ghost', type: 'button', style: 'margin-left:6px', onclick: function () { updatesAsk = false; C.render(); }, text: 'Cancel' })]) : null]) : null]));
   }
-  function bringUpdates(list, byId) {
+  var updatesAsk = false, updatesReplace = false;
+  function bringUpdates(list, byId, replace) {
     updatesBusy = true; C.render();
+    var guard = setTimeout(function () { if (updatesBusy) { updatesBusy = false; C.flash('Bringing in the update is taking too long. Check your connection and try again.'); C.render(); } }, 20000);
     var skipped = [];
     uid().then(function (u) {
       return list.reduce(function (p, d) {
         return p.then(function () {
           var l = byId[d.id], t = now();
-          if (l.draft) { skipped.push(l.title); return; }
+          if (l.draft && !replace) { skipped.push(l.title); return; }
           return C.db().doc('lessons/' + l.id).set(Object.assign({}, strip(l), { draft: { title: d.title, intro: d.intro, quick: d.quick, reading: d.reading, savedAt: t, savedBy: u, note: d.note || '' },
             appliedUpdates: (l.appliedUpdates || []).concat([d.key]), updatedAt: t }));
         });
       }, Promise.resolve());
     }).then(function () { C.flash('Brought in ' + (list.length - skipped.length) + ' update' + (list.length - skipped.length === 1 ? '' : 's') + ' as drafts. Open each page, review, and publish when ready.' + (skipped.length ? ' Skipped (already has a draft): ' + skipped.join(', ') + '.' : '')); }, function (e) { C.flash(C.writeErr(e)); })
-      .then(function () { updatesBusy = false; C.render(); });
+      .then(function () { clearTimeout(guard); updatesBusy = false; updatesReplace = false; C.render(); });
   }
   function newLesson(key, title, group, section) {
     var id = slug(title), t = now();
