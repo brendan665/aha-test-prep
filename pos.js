@@ -3,7 +3,7 @@
    content zip because it holds College Board text). Two uses:
    1. A "Parts of speech" switch on those questions in drills and the SAT question bank. While the question is open the blank
       stays a blank (the tagged text has the answer filled in); once the answer is shown, the answer's words are filled in and shaded.
-   2. Reference → Parts of speech: the Lab itself (Study: colors and labels on every word; Practice: find every noun, verb, …).
+   2. Reference → Parts of Speech Lab (renamed Dec 16): the Lab itself (Study: colors and labels on every word; Practice: find every noun, verb, …).
    Colors (Brendan, Dec 15): this tool keeps the Lab's color coding, with a text label under each word as well.
    The switch is remembered per browser (localStorage, wrapped in try/catch).
    window.POS = { load(cb), ready(), has(id), on(), set(on), toggle(id, revealed, redraw), passage(id, revealed), renderLab(main, opts) } */
@@ -160,7 +160,7 @@
     })).concat(pr ? [] : [el('button', { type: 'button', class: 'pos-chip', onclick: function () { L.on = [0, 1, 2, 3, 4, 5, 6, 7, 8]; store('onset', L.on); redraw(); }, text: 'All' }),
       el('button', { type: 'button', class: 'pos-chip', onclick: function () { L.on = []; store('onset', L.on); redraw(); }, text: 'None' })]));
     var search = el('input', { type: 'search', placeholder: 'A word or question ID', value: L.q, id: 'pos-search', oninput: function (e) { L.q = e.target.value.trim().toLowerCase(); L.shown = 20; clearTimeout(search._t); search._t = setTimeout(function () { redraw(); var s = document.getElementById('pos-search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 250); } });
-    wrap.appendChild(el('div', {}, [el('h2', { style: 'margin:0', text: 'Parts of speech' }),
+    wrap.appendChild(el('div', {}, [el('h2', { style: 'margin:0', text: 'Parts of Speech Lab' }),
       el('p', { class: 'muted', style: 'margin:4px 0 0;max-width:70ch', text: 'Every word in ' + D.Q.length + ' SAT Boundaries and Form, Structure, and Sense passages, tagged by part of speech. The correct answer is filled into each blank and shaded so you can see what the question was testing. Study with the colors on, then switch to Practice and find the words yourself.' })]));
     var guide = el('details', { class: 'card', style: 'padding:10px 14px' }, [el('summary', { style: 'cursor:pointer;font-weight:600', text: 'Field guide: the parts of speech and why they matter on the SAT' }),
       el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 20px;margin-top:10px' }, CAT.map(function (c, i) {

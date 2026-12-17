@@ -484,10 +484,12 @@ function bankOpts(){
 /* Reference and Strategies (Dec 15): Reference opens with Parts of speech (pos.js); Formula bank (formulas.js, Dec 16); terms and topics, and vocab
    come next. Strategies (question-type steps, passage patterns, mindsets) is instructors-only until it has content. */
 var refTab = 'pos';
+/* Dec 16: open a Reference tab from elsewhere (a foundation lesson's "Open the Parts of Speech Lab" button) */
+window.AHAOpenRef = function(tab){ refTab = tab || 'pos'; state.studentId = null; go('reference'); };
 function renderReference(){
   var wrap = el('div',{class:'stack'});
   wrap.appendChild(el('h1',{text:'Reference'}));
-  var tabs = [['pos','Parts of speech'],['formulas','Formula bank'],['grammar','Grammar'],['terms','Terms and topics'],['vocab','Vocab']];
+  var tabs = [['pos','Parts of Speech Lab'],['formulas','Formula bank'],['grammar','Grammar'],['terms','Terms and topics'],['vocab','Vocab']];
   wrap.appendChild(el('div',{class:'sec-tabs',role:'group','aria-label':'Reference'}, tabs.map(function(t){
     return el('button',{type:'button','aria-pressed':String(refTab===t[0]),onclick:function(){ refTab=t[0]; render(); },text:t[1]});
   })));

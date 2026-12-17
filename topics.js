@@ -111,6 +111,9 @@
      interrupting pairs for all punctuation questions. They have no subs of their own (so lessonFor never returns them for a topic);
      drillSubs lists the topics their drill draws from. They show in a Foundations group at the top of the list, and each topic page
      they cover links to them. */
+  /* a lesson with lab: 'pos' gets a button to the Parts of Speech Lab (Reference) */
+  var LABS = { pos: 'Open the Parts of Speech Lab' };
+  function labButton(l) { return l.lab && LABS[l.lab] && root.AHAOpenRef ? el('button', { type: 'button', class: 'btn ghost', 'data-lab': l.lab, onclick: function () { root.AHAOpenRef(l.lab); }, text: LABS[l.lab] }) : null; }
   function drillKeys(l) { return l.foundation ? (l.drillSubs || []) : (l.subs || []); }
   function foundations(section) { return (lessons || []).filter(function (l) { return l.foundation && (!section || l.section === section); }).sort(function (a, b) { return a.title.localeCompare(b.title); }); }
   function foundationsFor(l) { var ks = l.subs || []; return l.foundation ? [] : foundations().filter(function (f) { return (f.drillSubs || []).some(function (k) { return ks.indexOf(k) >= 0; }); }); }
@@ -262,6 +265,7 @@
           var rec = { title: d.title, section: d.section, group: d.group, subs: d.subs || [], intro: '', quick: '', reading: '', version: 0,
             draft: { title: d.title, intro: d.intro, quick: d.quick, reading: d.reading, savedAt: t, savedBy: u }, updatedAt: t, source: d.source || 'Claude draft' };
           if (d.foundation) { rec.foundation = true; rec.drillSubs = d.drillSubs || []; }
+          if (d.lab) rec.lab = d.lab;
           return C.db().doc('lessons/' + d.id).set(rec);
         });
       }, Promise.resolve());
@@ -378,6 +382,7 @@
     main.appendChild(el('div', { class: 'row', style: 'justify-content:space-between' }, [
       e ? el('label', { class: 'tp-titlefield' }, [el('span', { class: 'note', text: 'Title' }), el('input', { id: 'tpTitle', value: e.title, oninput: function () { e.dirty = true; } })]) : el('h1', { text: (src && src.title) || l.title }),
       el('div', { class: 'row' }, [el('span', { class: 'note', text: status })].concat(actions))]));
+    var lb = labButton(l); if (lb) main.appendChild(el('div', {}, [lb]));
     var fl = foundationsFor(l);
     if (fl.length) main.appendChild(el('p', { class: 'note', style: 'margin:0' }, ['Start with the foundation reading: '].concat(fl.map(function (f, i) {
       return el('span', {}, [i ? ' · ' : '', el('button', { type: 'button', class: 'tp-link', 'data-foundation-link': f.id, text: f.title, onclick: function () { openLesson(f.id); } })]); }))));
@@ -534,6 +539,7 @@
     main.appendChild(el('div', { class: 'tp-reader stack' }, [
       el('div', {}, [el('div', { class: 'note', text: 'Reading · ' + (a.due ? 'due ' + C.fmtDate(a.due) : 'no due date') + ' · then the drill (' + a.items.length + ' questions)' }), el('h1', { style: 'margin-top:4px', text: l.title })]),
       l.intro ? richDiv(l.intro, 'tp-intro') : null,
+      labButton(l) ? el('div', {}, [labButton(l)]) : null,
       el('section', { class: 'card stack', style: 'gap:8px' }, [el('h2', { text: 'Quick reference' }), l.quick ? richDiv(l.quick) : el('p', { class: 'muted', text: 'Not written yet.' })]),
       el('section', { class: 'stack', style: 'gap:8px' }, [el('h2', { text: 'Homework reading' }), l.reading ? richDiv(l.reading) : el('p', { class: 'muted', text: 'Not written yet.' })]),
       el('div', { class: 'card row', style: 'justify-content:space-between' }, [
