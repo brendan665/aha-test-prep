@@ -112,7 +112,7 @@
      drillSubs lists the topics their drill draws from. They show in a Foundations group at the top of the list, and each topic page
      they cover links to them. */
   /* a lesson with lab: 'pos' gets a button to the Parts of Speech Lab (Reference) */
-  var LABS = { pos: 'Open the Parts of Speech Lab' };
+  var LABS = { pos: 'Open the Parts of Speech Lab', clauses: 'Open the Clause Lab' };
   function labButton(l) { return l.lab && LABS[l.lab] && root.AHAOpenRef ? el('button', { type: 'button', class: 'btn ghost', 'data-lab': l.lab, onclick: function () { root.AHAOpenRef(l.lab); }, text: LABS[l.lab] }) : null; }
   function drillKeys(l) { return l.foundation ? (l.drillSubs || []) : (l.subs || []); }
   function foundations(section) { return (lessons || []).filter(function (l) { return l.foundation && (!section || l.section === section); }).sort(function (a, b) { return a.title.localeCompare(b.title); }); }

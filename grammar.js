@@ -165,7 +165,7 @@
     css();
     var box = el('div', { class: 'stack', style: 'gap:8px' }, [el('h2', { text: 'Grammar checklist' })]);
     if (store.err) { box.appendChild(el('p', { class: 'note', text: 'Ratings can’t be shown until the updated database rules are published in Firebase.' })); return box; }
-    var recs = store.list().filter(function (r) { return r.studentId === sid; });
+    var recs = store.list().filter(function (r) { return r.studentId === sid && (r.test === 'SAT' || r.test === 'ACT'); });
     if (!recs.length) { box.appendChild(el('p', { class: 'muted', text: isStudent() ? 'Not rated yet. Open Reference → Grammar → Checklist to rate each topic.' : 'Not rated yet. Students rate topics in Reference → Grammar → Checklist.' })); return box; }
     ['SAT', 'ACT'].forEach(function (t) {
       var rec = recs.filter(function (r) { return r.test === t; })[0]; if (!rec) return;
