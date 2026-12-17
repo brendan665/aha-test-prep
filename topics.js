@@ -102,11 +102,18 @@
   }
   function lessonKind(l) {
     if (actOnlyLesson(l)) return 'act';
-    var sat = satCounts(), ks = (l.subs || []).map(function (k) { return kindOf(k, sat); });
+    var sat = satCounts(), ks = drillKeys(l).map(function (k) { return kindOf(k, sat); });
     if (ks.indexOf('both') >= 0 || (ks.indexOf('sat') >= 0 && ks.indexOf('act') >= 0)) return 'both';
     return ks.length && ks.every(function (k) { return k === 'act'; }) ? 'act' : 'sat';
   }
   function kindPill(k) { return el('span', { class: 'tp-kind tp-kind-' + k, text: KIND_PILL[k] }); }
+  /* Dec 16: foundation lessons (foundation: true) are readings that sit under many topics, e.g. full stops, partial stops, pauses and
+     interrupting pairs for all punctuation questions. They have no subs of their own (so lessonFor never returns them for a topic);
+     drillSubs lists the topics their drill draws from. They show in a Foundations group at the top of the list, and each topic page
+     they cover links to them. */
+  function drillKeys(l) { return l.foundation ? (l.drillSubs || []) : (l.subs || []); }
+  function foundations(section) { return (lessons || []).filter(function (l) { return l.foundation && (!section || l.section === section); }).sort(function (a, b) { return a.title.localeCompare(b.title); }); }
+  function foundationsFor(l) { var ks = l.subs || []; return l.foundation ? [] : foundations().filter(function (f) { return (f.drillSubs || []).some(function (k) { return ks.indexOf(k) >= 0; }); }); }
   function lessonFor(key) { return (lessons || []).filter(function (l) { return (l.subs || []).indexOf(key) >= 0; })[0] || null; }
 
   /* ---------- Topics list ---------- */
@@ -160,6 +167,18 @@
       return open;
     }
     var shown = 0;
+    var fds = foundations(V.tab).filter(function (l) { return (!q || ('foundations ' + l.title).toLowerCase().indexOf(q) >= 0) && (V.kind === 'all' || lessonKind(l) === V.kind); });
+    if (fds.length && groupRow('Foundations', fds.length, 'readings that apply across many topics')) {
+      fds.forEach(function (l) {
+        shown++;
+        var ks = l.drillSubs || [], ns = ks.reduce(function (n, k) { return n + (sat[k] || 0); }, 0), na = ks.reduce(function (n, k) { return n + (act['aha|' + k] || 0); }, 0);
+        body.appendChild(el('tr', { 'data-foundation': l.id }, [el('td', { style: 'padding-left:28px' }, [el('b', { text: l.title }), ' ', kindPill(lessonKind(l)), el('div', { class: 'note', text: 'Covers ' + ks.length + ' topics: ' + ks.map(function (k) { return k.split(' › ')[1]; }).join('; ') })]),
+          el('td', { text: l.version ? 'Published · v' + l.version + (l.draft ? ' · draft open' : '') : 'Draft' }), el('td', { class: 'num', text: String(ns) }),
+          el('td', { class: 'muted', text: na ? na + ' tagged across these topics' : '—' }),
+          el('td', { style: 'white-space:nowrap' }, [l.version && writable() ? el('button', { class: 'btn small ghost', type: 'button', text: 'Assign', style: 'margin-right:4px', onclick: function () { assignDialog(l, []); } }) : null,
+            el('button', { class: 'btn small ghost', type: 'button', text: 'Open', onclick: function () { openLesson(l.id); } })])]));
+      });
+    }
     if (V.tab === 'RW' || V.tab === 'Math') {
       var b = bank(), tax = b && b.taxonomy ? b.taxonomy[V.tab === 'RW' ? 'RW' : 'Math'] : null;
       if (!tax) { main.appendChild(el('p', { class: 'muted', text: 'The question bank is still loading…' })); if (root.SATBank && !V.waiting) { V.waiting = true; root.SATBank.whenLoaded(function () { V.waiting = false; if (/^topic/.test(C.state.view)) C.render(); }); } return; }
@@ -240,8 +259,10 @@
       return list.reduce(function (p, d) {
         return p.then(function () {
           var t = now();
-          return C.db().doc('lessons/' + d.id).set({ title: d.title, section: d.section, group: d.group, subs: d.subs, intro: '', quick: '', reading: '', version: 0,
-            draft: { title: d.title, intro: d.intro, quick: d.quick, reading: d.reading, savedAt: t, savedBy: u }, updatedAt: t, source: d.source || 'Claude draft' });
+          var rec = { title: d.title, section: d.section, group: d.group, subs: d.subs || [], intro: '', quick: '', reading: '', version: 0,
+            draft: { title: d.title, intro: d.intro, quick: d.quick, reading: d.reading, savedAt: t, savedBy: u }, updatedAt: t, source: d.source || 'Claude draft' };
+          if (d.foundation) { rec.foundation = true; rec.drillSubs = d.drillSubs || []; }
+          return C.db().doc('lessons/' + d.id).set(rec);
         });
       }, Promise.resolve());
     }).then(function () { C.flash('Brought in ' + list.length + ' draft pages. Open each, review, and publish when ready.'); }).catch(function (e) { C.flash(C.writeErr(e)); })
@@ -357,7 +378,10 @@
     main.appendChild(el('div', { class: 'row', style: 'justify-content:space-between' }, [
       e ? el('label', { class: 'tp-titlefield' }, [el('span', { class: 'note', text: 'Title' }), el('input', { id: 'tpTitle', value: e.title, oninput: function () { e.dirty = true; } })]) : el('h1', { text: (src && src.title) || l.title }),
       el('div', { class: 'row' }, [el('span', { class: 'note', text: status })].concat(actions))]));
-    var subsNote = (l.subs || []).map(function (k) { return k.split(' › ')[1]; }).join('; ');
+    var fl = foundationsFor(l);
+    if (fl.length) main.appendChild(el('p', { class: 'note', style: 'margin:0' }, ['Start with the foundation reading: '].concat(fl.map(function (f, i) {
+      return el('span', {}, [i ? ' · ' : '', el('button', { type: 'button', class: 'tp-link', 'data-foundation-link': f.id, text: f.title, onclick: function () { openLesson(f.id); } })]); }))));
+    var subsNote = drillKeys(l).map(function (k) { return k.split(' › ')[1]; }).join('; ');
 
     var left = el('div', { class: 'stack tp-main' });
     if (e) {
@@ -380,9 +404,9 @@
         })) : el('p', { class: 'muted', style: 'margin:0', text: 'No published versions yet.' }),
         el('p', { class: 'note', style: 'margin:0', text: 'Students see the published version. Restoring an old version publishes it as a new one; nothing is deleted.' })]),
       el('div', { class: 'card stack', style: 'gap:6px' }, [el('h2', { text: 'Covers' }), el('div', { text: subsNote || '—' }),
-        el('div', { class: 'note', text: 'SAT question bank: ' + (l.subs || []).reduce(function (n, k) { return n + (sat[k] || 0); }, 0) }),
-        el('div', { class: 'note', text: 'ACT legacy English tagged here: ' + (l.subs || []).reduce(function (n, k) { return n + (act['aha|' + k] || 0); }, 0) }),
-        el('div', { class: 'note', text: 'ACT topics: ' + ((l.subs || []).reduce(function (a, k) { return a.concat(k.indexOf('ACT › ') === 0 ? [k.slice(6)] : actTopicsFor(k)); }, []).filter(function (t, i, a) { return a.indexOf(t) === i; }).map(function (t) { return t + ' (' + (act[topicSec(t) + '|' + t] || 0) + ')'; }).join('; ') || '—') })])
+        el('div', { class: 'note', text: 'SAT question bank: ' + drillKeys(l).reduce(function (n, k) { return n + (sat[k] || 0); }, 0) }),
+        el('div', { class: 'note', text: 'ACT legacy English tagged here: ' + drillKeys(l).reduce(function (n, k) { return n + (act['aha|' + k] || 0); }, 0) }),
+        el('div', { class: 'note', text: 'ACT topics: ' + (drillKeys(l).reduce(function (a, k) { return a.concat(k.indexOf('ACT › ') === 0 ? [k.slice(6)] : actTopicsFor(k)); }, []).filter(function (t, i, a) { return a.indexOf(t) === i; }).map(function (t) { return t + ' (' + (act[topicSec(t) + '|' + t] || 0) + ')'; }).join('; ') || '—') })])
     ]);
     main.appendChild(el('div', { class: 'tp-cols' }, [left, side]));
   }
@@ -400,7 +424,7 @@
   /* Dec 7: ACT-only English topics drill from the ACT questions labeled with that topic (actdrill.js, group 'ACT') */
   function actOnlyLesson(l) { return (l.subs || []).length > 0 && l.subs.every(function (k) { return k.indexOf('ACT › ') === 0; }); }
   function actDrillable(key) { var t = key.slice(6); return !!(root.ACTItems && root.ACTItems.all().some(function (it) { return it.group === 'ACT' && (it.primary === t || topicParent(it.primary) === t); })); }
-  function subNames(l) { return (l.subs || []).map(function (k) { return k.split(' › ')[1]; }); }
+  function subNames(l) { return drillKeys(l).map(function (k) { return k.split(' › ')[1]; }); }
 
   function assignDialog(l, preStudents) {
     var D = root.Drills;
@@ -451,7 +475,7 @@
       Promise.all(st.students.map(function (sid) {
         var items = D.pickFor({ section: secFor(l), subs: subNames(l), count: st.count, useSAT: st.useSAT, useACT: st.useACT, forStudent: st.skipSeen ? sid : '' });
         if (items.length < st.count) short.push(items.length);
-        var rec = { kind: 'topic', lessonId: l.id, lessonTitle: l.title, lessonVersion: l.version || 0, subs: (l.subs || []).slice(), readAt: null, readVersion: null,
+        var rec = { kind: 'topic', lessonId: l.id, lessonTitle: l.title, lessonVersion: l.version || 0, subs: drillKeys(l).slice(), readAt: null, readVersion: null,
           setId: null, setName: l.title, section: secFor(l), items: items, timing: st.timing, customMinutes: st.timing === 'custom' ? st.minutes : null, feedback: st.feedback,
           studentId: sid, assignedOn: C.today(), due: st.due || null, status: 'assigned', responses: {}, pos: 0, startedAt: null, finishedAt: null, right: null, elapsed: 0,
           released: false, createdAt: now, updatedAt: now };
