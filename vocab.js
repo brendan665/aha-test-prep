@@ -109,6 +109,8 @@
   function ctxLine(w, opts) {
     var c = w.ctx; if (!c || !c.s) return null;
     if (opts && opts.hide && opts.hide[c.q]) return el('div', { class: 'vb-meta', text: 'In the SAT: hidden until you finish the assignment that uses this question.' });
+    /* locked Dec 16: the SAT question a bank word came from shows only after the student has answered it; instructors always see it */
+    if (opts && opts.student && !c.p && !(opts.answered && opts.answered[c.q])) return el('div', { class: 'vb-meta', text: 'Tested in an SAT Words in Context question: the sentence appears here after you answer that question.' });
     var lab = c.p ? (c.act ? 'In an ACT passage: ' : 'In an SAT passage: ') : c.ans ? 'In the SAT, the right answer here: ' : 'In the SAT, an answer choice for this blank: ';
     return el('div', { class: 'vb-ctx' }, [el('span', { class: 'note', text: lab }), marked(c.s), isStudent() ? null : el('span', { class: 'note', text: ' · ' + c.q })]);
   }

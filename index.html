@@ -484,7 +484,10 @@ function bankOpts(){
   if (!(window.AHA && AHA.isStudent())) return { student: false, hide: {} };
   var hide = {};
   assignments.forEach(function(a){ if (a.studentId === AHA.studentId && a.status !== 'done') (a.items || []).forEach(function(q){ hide[q] = 1; }); });
-  return { student: true, hide: hide };
+  /* Dec 16: questions the student has answered (drills and assignments, plus timed bank rounds), for Vocab's "after you answer" rule */
+  var answered = (window.Drills && Drills.answeredBy) ? Drills.answeredBy(AHA.studentId) : {};
+  rounds.forEach(function(r){ if (r.studentId === AHA.studentId) (r.items || []).forEach(function(it){ if (it && it.id) answered[it.id] = 1; }); });
+  return { student: true, hide: hide, answered: answered };
 }
 /* Reference and Strategies (Dec 15): Reference opens with Parts of speech (pos.js); Formula bank (formulas.js, Dec 16); terms and topics, and vocab
    come next. Strategies (question-type steps, passage patterns, mindsets) is instructors-only until it has content. */

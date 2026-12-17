@@ -1040,7 +1040,7 @@
     return pickItems(b);
   }
   function available4(o) { var b = freshBuilder({ section: o.section, subs: o.subs, forStudent: o.forStudent || '' }); b.useSAT = o.useSAT !== false; b.useACT = !!o.useACT; b.withSecondary = !!o.withSecondary; return available(b, excluded(b)).length; }
-  root.Drills = { init: function (ctx) { C = ctx; }, render: render, studentSection: section, pickFor: pickFor, availableFor: available4, play: function (id) { startPlay(id); },
+  root.Drills = { init: function (ctx) { C = ctx; }, answeredBy: answeredBy, render: render, studentSection: section, pickFor: pickFor, availableFor: available4, play: function (id) { startPlay(id); },
     results: function (id) { nav('drillResults', { assignmentId: id }); }, scoreOf: function (a) { return scoreOf(a); }, answeredCount: function (a) { return answeredCount(a); },
     ready: function () { return !!BANK() && (!root.ACTItems || root.ACTItems.ready()); }, load: function (cb) { if (root.SATBank) root.SATBank.whenLoaded(function () { if (root.ACTItems) root.ACTItems.load().then(cb, cb); else cb(); }); }, isView: function (v) { return /^drill/.test(v); },
     leaving: function () { if (PL && !PL.review && !PL.preview && PL.a.status !== 'done') { stopClock(); persist(); } },
