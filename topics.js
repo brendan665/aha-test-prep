@@ -71,6 +71,12 @@
   function richDiv(html, cls) { var d = el('div', { class: 'tp-rich' + (cls ? ' ' + cls : '') }); d.innerHTML = clean(html); return d; }
 
   /* ---------- counts ---------- */
+  /* Dec 18: SAT count for a lesson; a lesson with drillQtypes counts only SAT questions of those types (e.g. Algebra word problems) */
+  function satCountFor(l, sat) {
+    var ks = drillKeys(l);
+    if (l.drillQtypes && l.drillQtypes.length) { var b = bank(); return b ? b.items.filter(function (it) { return ks.indexOf(it.group + ' › ' + it.primary) >= 0 && l.drillQtypes.indexOf(it.qtype) >= 0; }).length : 0; }
+    return ks.reduce(function (n, k) { return n + (sat[k] || 0); }, 0);
+  }
   function satCounts() {
     var b = bank(), c = {};
     if (b) b.items.forEach(function (it) { var k = it.group + ' › ' + it.primary; c[k] = (c[k] || 0) + 1; });
@@ -102,6 +108,7 @@
   }
   function lessonKind(l) {
     if (actOnlyLesson(l)) return 'act';
+    if (l.drillQtypes && l.drillQtypes.length) return 'sat';  /* Dec 18: question-type drills use SAT tags only */
     var sat = satCounts(), ks = drillKeys(l).map(function (k) { return kindOf(k, sat); });
     if (ks.indexOf('both') >= 0 || (ks.indexOf('sat') >= 0 && ks.indexOf('act') >= 0)) return 'both';
     return ks.length && ks.every(function (k) { return k === 'act'; }) ? 'act' : 'sat';
@@ -174,7 +181,7 @@
     if (fds.length && groupRow('Foundations', fds.length, 'readings that apply across many topics')) {
       fds.forEach(function (l) {
         shown++;
-        var ks = l.drillSubs || [], ns = ks.reduce(function (n, k) { return n + (sat[k] || 0); }, 0), na = ks.reduce(function (n, k) { return n + (act['aha|' + k] || 0); }, 0);
+        var ks = l.drillSubs || [], ns = satCountFor(l, sat), na = l.drillQtypes ? 0 : ks.reduce(function (n, k) { return n + (act['aha|' + k] || 0); }, 0);
         body.appendChild(el('tr', { 'data-foundation': l.id }, [el('td', { style: 'padding-left:28px' }, [el('b', { text: l.title }), ' ', kindPill(lessonKind(l)), el('div', { class: 'note', text: 'Covers ' + ks.length + ' topics: ' + ks.map(function (k) { return k.split(' › ')[1]; }).join('; ') })]),
           el('td', { text: l.version ? 'Published · v' + l.version + (l.draft ? ' · draft open' : '') : 'Draft' }), el('td', { class: 'num', text: String(ns) }),
           el('td', { class: 'muted', text: na ? na + ' tagged across these topics' : '—' }),
@@ -266,6 +273,7 @@
             draft: { title: d.title, intro: d.intro, quick: d.quick, reading: d.reading, savedAt: t, savedBy: u }, updatedAt: t, source: d.source || 'Claude draft' };
           if (d.foundation) { rec.foundation = true; rec.drillSubs = d.drillSubs || []; }
           if (d.lab) rec.lab = d.lab;
+          if (d.drillQtypes) rec.drillQtypes = d.drillQtypes;
           return C.db().doc('lessons/' + d.id).set(rec);
         });
       }, Promise.resolve());
@@ -421,7 +429,7 @@
         })) : el('p', { class: 'muted', style: 'margin:0', text: 'No published versions yet.' }),
         el('p', { class: 'note', style: 'margin:0', text: 'Students see the published version. Restoring an old version publishes it as a new one; nothing is deleted.' })]),
       el('div', { class: 'card stack', style: 'gap:6px' }, [el('h2', { text: 'Covers' }), el('div', { text: subsNote || '—' }),
-        el('div', { class: 'note', text: 'SAT question bank: ' + drillKeys(l).reduce(function (n, k) { return n + (sat[k] || 0); }, 0) }),
+        el('div', { class: 'note', text: 'SAT question bank: ' + satCountFor(l, sat) + (l.drillQtypes ? ' (' + l.drillQtypes.join(', ') + ')' : '') }),
         el('div', { class: 'note', text: 'ACT legacy English tagged here: ' + drillKeys(l).reduce(function (n, k) { return n + (act['aha|' + k] || 0); }, 0) }),
         el('div', { class: 'note', text: 'ACT topics: ' + (drillKeys(l).reduce(function (a, k) { return a.concat(k.indexOf('ACT › ') === 0 ? [k.slice(6)] : actTopicsFor(k)); }, []).filter(function (t, i, a) { return a.indexOf(t) === i; }).map(function (t) { return t + ' (' + (act[topicSec(t) + '|' + t] || 0) + ')'; }).join('; ') || '—') })])
     ]);
@@ -449,9 +457,11 @@
     var old = document.getElementById('tpAssign'); if (old) old.remove();
     var actOnly = actOnlyLesson(l), kind = lessonKind(l);
     /* Dec 15: SAT-only topics draw from the SAT bank, ACT-only from ACT; for SAT and ACT topics you pick the test each time (no default) */
-    var st = { students: (preStudents || []).slice(), due: '', count: 10, src: kind === 'both' ? '' : kind, useSAT: kind === 'sat', useACT: kind === 'act', timing: 'untimed', minutes: 15, feedback: 'each', skipSeen: true };
+    var st = { students: (preStudents || []).slice(), due: '', count: 10, src: kind === 'both' ? '' : kind, useSAT: kind === 'sat', useACT: kind === 'act', timing: 'untimed', minutes: 15, feedback: 'each', skipSeen: true,
+      qtypes: (l.drillQtypes || []).slice() };
+    var QT = l.drillQtypes || [];
     var dlg = el('dialog', { id: 'tpAssign', class: 'tp-dialog', 'aria-labelledby': 'tpAssignT' });
-    function avail() { return D && st.src ? D.availableFor({ section: secFor(l), subs: subNames(l), useSAT: st.useSAT, useACT: st.useACT }) : 0; }
+    function avail() { return D && st.src && (!QT.length || st.qtypes.length) ? D.availableFor({ section: secFor(l), subs: subNames(l), useSAT: st.useSAT, useACT: st.useACT, qtypes: st.qtypes }) : 0; }
     function draw() {
       dlg.textContent = '';
       var studs = C.students() || [];
@@ -474,7 +484,10 @@
             el('fieldset', { class: 'tp-fs', style: 'flex:1' }, [el('legend', { text: 'SAT and ACT topic: draw from' }), el('div', { class: 'row' }, [['sat', 'SAT'], ['act', 'ACT'], ['both', 'Both']].map(function (o) {
               return el('label', { class: 'tp-chk' }, [el('input', { type: 'radio', name: 'tp-src', value: o[0], checked: st.src === o[0], onchange: function () { st.src = o[0]; st.useSAT = o[0] !== 'act'; st.useACT = o[0] !== 'sat'; draw(); } }), o[1]]);
             }))])]),
-          el('p', { class: 'note', style: 'margin:0', text: st.src ? n + ' questions match ' + subNames(l).join(' and ') + '.' : 'Choose SAT, ACT or Both for this drill.' }),
+          QT.length ? el('fieldset', { class: 'tp-fs' }, [el('legend', { text: 'Question types (from the SAT bank’s tags)' }), el('div', { class: 'row' }, QT.map(function (q) {
+            return el('label', { class: 'tp-chk' }, [el('input', { type: 'checkbox', 'data-qtype': q, checked: st.qtypes.indexOf(q) >= 0, onchange: function (e) { var i = st.qtypes.indexOf(q); if (e.target.checked && i < 0) st.qtypes.push(q); if (!e.target.checked && i >= 0) st.qtypes.splice(i, 1); draw(); } }), q.replace(/^Word problem: /, '')]);
+          }))]) : null,
+          el('p', { class: 'note', style: 'margin:0', text: QT.length && !st.qtypes.length ? 'Choose at least one question type.' : st.src ? n + ' questions match ' + (QT.length ? st.qtypes.join(', ') + ' in ' : '') + subNames(l).join(' and ') + '.' : 'Choose SAT, ACT or Both for this drill.' }),
           el('div', { class: 'row' }, [
             el('label', { class: 'tp-lab' }, ['Timing', el('select', { onchange: function (e) { st.timing = e.target.value; draw(); } }, [['untimed', 'Untimed (time is still recorded)'], ['custom', 'Custom total time']].map(function (o) { return el('option', { value: o[0], selected: st.timing === o[0], text: o[1] }); }))]),
             st.timing === 'custom' ? el('label', { class: 'tp-lab' }, ['Minutes', el('input', { type: 'number', min: '1', max: '120', value: st.minutes, style: 'width:80px', onchange: function (e) { st.minutes = parseInt(e.target.value, 10) || 1; } })]) : null,
@@ -490,7 +503,7 @@
     function go() {
       var now = now_(), made = 0, short = [];
       Promise.all(st.students.map(function (sid) {
-        var items = D.pickFor({ section: secFor(l), subs: subNames(l), count: st.count, useSAT: st.useSAT, useACT: st.useACT, forStudent: st.skipSeen ? sid : '' });
+        var items = D.pickFor({ section: secFor(l), subs: subNames(l), count: st.count, useSAT: st.useSAT, useACT: st.useACT, forStudent: st.skipSeen ? sid : '', qtypes: st.qtypes });
         if (items.length < st.count) short.push(items.length);
         var rec = { kind: 'topic', lessonId: l.id, lessonTitle: l.title, lessonVersion: l.version || 0, subs: drillKeys(l).slice(), readAt: null, readVersion: null,
           setId: null, setName: l.title, section: secFor(l), items: items, timing: st.timing, customMinutes: st.timing === 'custom' ? st.minutes : null, feedback: st.feedback,
