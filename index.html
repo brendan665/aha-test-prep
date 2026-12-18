@@ -301,6 +301,7 @@ body.student-mode .instr-only{display:none!important}
 <script src="vocab.js"></script>
 <script src="clauselab.js"></script>
 <script src="patternlab.js"></script>
+<script src="tricks.js"></script>
 <script src="practicetimer.js"></script>
 <script src="drills.js"></script>
 <script src="actplay.js"></script>
@@ -495,10 +496,12 @@ function bankOpts(){
 var refTab = 'pos';
 /* Dec 16: open a Reference tab from elsewhere (a foundation lesson's "Open the Parts of Speech Lab" button) */
 window.AHAOpenRef = function(tab){ refTab = tab || 'pos'; state.studentId = null; go('reference'); };
+/* Dec 18: open the SAT bank (Six Tricks' practice buttons set a preset first) */
+window.AHAOpenBank = function(){ state.studentId = null; go('bank'); };
 function renderReference(){
   var wrap = el('div',{class:'stack'});
   wrap.appendChild(el('h1',{text:'Reference'}));
-  var tabs = [['pos','Parts of Speech Lab'],['clauses','Clause Lab'],['patterns','Passage Patterns Lab'],['formulas','Formula bank'],['grammar','Grammar'],['terms','Terms and topics'],['vocab','Vocab']];
+  var tabs = [['pos','Parts of Speech Lab'],['clauses','Clause Lab'],['patterns','Passage Patterns Lab'],['tricks','Six Tricks'],['formulas','Formula bank'],['grammar','Grammar'],['terms','Terms and topics'],['vocab','Vocab']];
   wrap.appendChild(el('div',{class:'sec-tabs',role:'group','aria-label':'Reference'}, tabs.map(function(t){
     return el('button',{type:'button','aria-pressed':String(refTab===t[0]),onclick:function(){ refTab=t[0]; render(); },text:t[1]});
   })));
@@ -506,6 +509,7 @@ function renderReference(){
   if (refTab === 'pos') { if (window.POS) window.POS.renderLab(wrap, bankOpts()); return; }
   if (refTab === 'formulas') { if (window.FormulaBank) window.FormulaBank.renderPage(wrap); return; }
   if (refTab === 'grammar') { if (window.GrammarRef) window.GrammarRef.renderPage(wrap); return; }
+  if (refTab === 'tricks') { if (window.SixTricks) window.SixTricks.renderPage(wrap, bankOpts()); return; }
   if (refTab === 'patterns') { if (window.PatternLab) window.PatternLab.renderPage(wrap); return; }
   if (refTab === 'clauses') { if (window.ClauseLab) window.ClauseLab.renderPage(wrap); return; }
   if (refTab === 'vocab') { if (window.VocabRef) window.VocabRef.renderPage(wrap, bankOpts()); return; }
@@ -640,6 +644,7 @@ function renderStudent(){
   if (window.VocabRef) wrap.appendChild(VocabRef.studentSection(s.id));
   if (window.ClauseLab) wrap.appendChild(ClauseLab.studentSection(s.id, rounds));
   if (window.PatternLab) wrap.appendChild(PatternLab.studentSection(s.id, rounds));
+  if (window.SixTricks) wrap.appendChild(SixTricks.studentSection(s.id, rounds));
   mainEl.appendChild(wrap);
 }
 function superCard(title, rows, note){

@@ -204,12 +204,15 @@
     if (B.section === 'Math' && B.fmt && it.format !== B.fmt) return false;
     /* Dec 18: question-type filter (SAT tags such as "Word problem: model"); ACT questions have no question-type tags */
     if (B.qtypes && B.qtypes.length) { if (isACT(it) || B.qtypes.indexOf(it.qtype) < 0) return false; }
+    /* Dec 18: the six tricks (SAT strategy tags; Draw it out = geometry questions with no figure) */
+    if (B.strats && B.strats.length) { if (isACT(it) || !B.strats.some(function (s) { return root.SATBank && root.SATBank.hasStrat(it, s); })) return false; }
     if (it.primary === sub) return true;
     /* Dec 11: an ACT question under a sub-topic (Paired constructions, Commonly confused words) also counts for its parent topic;
        an "equal" question (two tags, half and half) matches its second tag without the secondary box */
     if (isACT(it) && (PARENT[it.primary] === sub || (it.equal && (it.secondary === sub || PARENT[it.secondary] === sub)))) return true;
     return B.withSecondary && it.secondary === sub;
   }
+  var TRICKS = ['Algebraic mirroring', 'Backsolve', 'Desmos', 'Find and test coordinate points', 'Plug in concrete values', 'Draw it out'];
   function qtypeValues() { var s = {}; (BANK() ? BANK().items : []).forEach(function (it) { if (it.qtype && secOf(it) === 'Math') s[it.qtype] = 1; }); return Object.keys(s).sort(); }
   function excluded(B) {
     var ex = {};
@@ -255,14 +258,14 @@
     return { editingId: null, name: '', section: opts.section || 'RW', subs: opts.subs || [], withSecondary: false, diffs: DIFFS.slice(), fmt: '',
       useSAT: true, useACT: true,
       count: opts.count || 20, pick: 'balanced', forStudent: opts.forStudent || '', excludeOtherSets: false, timing: 'untimed', customMinutes: 20,
-      feedback: 'each', formulas: false, qtypes: (opts.qtypes || []).slice(), items: [], browse: false, browseQ: '', addId: '', msg: '', open: {} };
+      feedback: 'each', formulas: false, qtypes: (opts.qtypes || []).slice(), strats: (opts.strats || []).slice(), items: [], browse: false, browseQ: '', addId: '', msg: '', open: {} };
   }
   function builderFromSet(s) {
     var r = s.rules || {};
     var b = freshBuilder({ section: s.section });
     Object.assign(b, { editingId: s.id, name: s.name || '', subs: (r.subs || []).slice(), withSecondary: !!r.withSecondary, diffs: (r.diffs || DIFFS).slice(),
       fmt: r.fmt || '', useSAT: r.useSAT !== false, useACT: !!r.useACT, count: r.count || (s.items || []).length || 20, pick: r.pick || 'balanced', forStudent: r.forStudent || '', excludeOtherSets: !!r.excludeOtherSets,
-      timing: s.timing || 'untimed', customMinutes: s.customMinutes || 20, feedback: s.feedback || 'each', formulas: !!s.formulas, qtypes: (r.qtypes || []).slice(), items: (s.items || []).slice() });
+      timing: s.timing || 'untimed', customMinutes: s.customMinutes || 20, feedback: s.feedback || 'each', formulas: !!s.formulas, qtypes: (r.qtypes || []).slice(), strats: (r.strats || []).slice(), items: (s.items || []).slice() });
     return b;
   }
   function openBuilder(setId, opts) {
@@ -342,7 +345,10 @@
       el('fieldset', { 'data-dr-qtypes': '1' }, [el('legend', { text: 'Question type (SAT tags; none checked = any)' }), el('div', { class: 'row' }, qtypeValues().map(function (q) {
         return el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', value: q, checked: (B.qtypes || []).indexOf(q) >= 0, onchange: function (e) { B.qtypes = B.qtypes || []; var i = B.qtypes.indexOf(q); if (e.target.checked && i < 0) B.qtypes.push(q); if (!e.target.checked && i >= 0) B.qtypes.splice(i, 1); C.render(); } }), q]);
       }))]),
-      (B.qtypes || []).length && B.useACT ? el('p', { class: 'note', style: 'margin:0', text: 'ACT questions have no question-type tags, so only SAT questions are drawn while a type is checked.' }) : null] : [])));
+      el('fieldset', { 'data-dr-strats': '1' }, [el('legend', { text: 'Six tricks (SAT; none checked = any)' }), el('div', { class: 'row' }, TRICKS.map(function (q) {
+        return el('label', { class: 'dr-chk' }, [el('input', { type: 'checkbox', value: q, checked: (B.strats || []).indexOf(q) >= 0, onchange: function (e) { B.strats = B.strats || []; var i = B.strats.indexOf(q); if (e.target.checked && i < 0) B.strats.push(q); if (!e.target.checked && i >= 0) B.strats.splice(i, 1); C.render(); } }), q]);
+      }))]),
+      ((B.qtypes || []).length || (B.strats || []).length) && B.useACT ? el('p', { class: 'note', style: 'margin:0', text: 'ACT questions have no question-type or trick tags, so only SAT questions are drawn while one is checked.' }) : null] : [])));
     var students = C.students();
     left.appendChild(el('fieldset', {}, [el('legend', { text: 'Questions' }),
       el('div', { class: 'row', style: 'align-items:flex-end' }, [
@@ -441,7 +447,7 @@
   }
   function setRecord() {
     return { name: B.name.trim(), section: B.section, items: B.items.slice(),
-      rules: { subs: B.subs.slice(), qtypes: (B.qtypes || []).slice(), withSecondary: B.withSecondary, diffs: B.diffs.slice(), fmt: B.fmt, count: parseInt(B.count, 10) || B.items.length, pick: B.pick, forStudent: B.forStudent || null, excludeOtherSets: B.excludeOtherSets, useSAT: B.useSAT !== false, useACT: !!B.useACT },
+      rules: { subs: B.subs.slice(), qtypes: (B.qtypes || []).slice(), strats: (B.strats || []).slice(), withSecondary: B.withSecondary, diffs: B.diffs.slice(), fmt: B.fmt, count: parseInt(B.count, 10) || B.items.length, pick: B.pick, forStudent: B.forStudent || null, excludeOtherSets: B.excludeOtherSets, useSAT: B.useSAT !== false, useACT: !!B.useACT },
       timing: B.timing, customMinutes: B.timing === 'custom' ? (parseInt(B.customMinutes, 10) || 20) : null, feedback: B.feedback, formulas: !!B.formulas };
   }
   function saveSet() {
@@ -1043,11 +1049,11 @@
   }
   /* for topics.js: pick questions for a topic drill and play or open results of an assignment */
   function pickFor(o) {
-    var b = freshBuilder({ section: o.section, subs: o.subs, count: o.count, forStudent: o.forStudent || '', qtypes: o.qtypes });
+    var b = freshBuilder({ section: o.section, subs: o.subs, count: o.count, forStudent: o.forStudent || '', qtypes: o.qtypes, strats: o.strats });
     b.useSAT = o.useSAT !== false; b.useACT = !!o.useACT; b.excludeOtherSets = false;
     return pickItems(b);
   }
-  function available4(o) { var b = freshBuilder({ section: o.section, subs: o.subs, forStudent: o.forStudent || '', qtypes: o.qtypes }); b.useSAT = o.useSAT !== false; b.useACT = !!o.useACT; b.withSecondary = !!o.withSecondary; return available(b, excluded(b)).length; }
+  function available4(o) { var b = freshBuilder({ section: o.section, subs: o.subs, forStudent: o.forStudent || '', qtypes: o.qtypes, strats: o.strats }); b.useSAT = o.useSAT !== false; b.useACT = !!o.useACT; b.withSecondary = !!o.withSecondary; return available(b, excluded(b)).length; }
   root.Drills = { init: function (ctx) { C = ctx; }, answeredBy: answeredBy, render: render, studentSection: section, pickFor: pickFor, availableFor: available4, play: function (id) { startPlay(id); },
     results: function (id) { nav('drillResults', { assignmentId: id }); }, scoreOf: function (a) { return scoreOf(a); }, answeredCount: function (a) { return answeredCount(a); },
     ready: function () { return !!BANK() && (!root.ACTItems || root.ACTItems.ready()); }, load: function (cb) { if (root.SATBank) root.SATBank.whenLoaded(function () { if (root.ACTItems) root.ACTItems.load().then(cb, cb); else cb(); }); }, isView: function (v) { return /^drill/.test(v); },

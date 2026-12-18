@@ -177,6 +177,11 @@
     BANK.items.forEach(function (it) { if ((it.section || 'RW') !== st.section) return; if (d.indexOf(it.cbDomain) < 0) d.push(it.cbDomain); k[it.cbDomain] = k[it.cbDomain] || []; if (k[it.cbDomain].indexOf(it.cbSkill) < 0) k[it.cbDomain].push(it.cbSkill); });
     return { domains: d, skills: k };
   }
+  /* Dec 18: the six tricks. "Draw it out" has no tag: it is every Geometry and Trigonometry question that describes a figure without showing one. */
+  function hasStrat(it, s) {
+    if (s === 'Draw it out') return it.cbDomain === 'Geometry and Trigonometry' && !((it.figures || []).length) && !((it.choiceFigs || []).length);
+    return (it.strategies || []).indexOf(s) >= 0;
+  }
   function filteredStudent() {
     var q = st.q.trim().toLowerCase(), cb = cbOrder(), D = { Easy: 1, Medium: 2, Hard: 3 };
     return BANK.items.filter(function (it) {
@@ -184,6 +189,7 @@
       if (so.domain && it.cbDomain !== so.domain) return false;
       if (so.skill && it.cbSkill !== so.skill) return false;
       if (so.diff && it.cbDifficulty !== so.diff) return false;
+      if (so.strat && !hasStrat(it, so.strat)) return false;
       if (q) {
         var hay = (it.id + ' ' + figText(it) + ' ' + plain(it.stimulus) + ' ' + plain(it.stem) + ' ' + Object.keys(it.choices).map(function (k) { return plain(it.choices[k]); }).join(' ')).toLowerCase().replace(/\s+/g, ' ');
         if (hay.indexOf(q) < 0) return false;
@@ -207,7 +213,9 @@
     var search = el('input', { type: 'search', placeholder: 'Words or a question ID', value: st.q,
       oninput: function (e) { st.q = e.target.value; st.pos = 0; clearTimeout(search._t); search._t = setTimeout(redraw, 250); } });
     search.id = 'qb-search';
-    return el('div', { class: 'qb-filters' }, [sel('Domain', 'domain', cb.domains), sel('Skill', 'skill', skills), sel('Difficulty', 'diff', ['Easy', 'Medium', 'Hard']), el('label', {}, ['Search', search])]);
+    return el('div', { class: 'qb-filters' }, [sel('Domain', 'domain', cb.domains), sel('Skill', 'skill', skills), sel('Difficulty', 'diff', ['Easy', 'Medium', 'Hard']), el('label', {}, ['Search', search]),
+      /* a trick chosen from Reference → Six Tricks shows as a removable filter; students have no other strategy filter */
+      so.strat ? el('div', { class: 'qb-check', 'data-qb-trick': so.strat }, ['Trick: ' + so.strat + ' ', el('button', { type: 'button', class: 'btn ghost small', onclick: function () { so.strat = ''; st.pos = 0; redraw(); }, text: 'Clear' })]) : null]);
   }
   function filtered() {
     if (O.student) return filteredStudent();
@@ -217,7 +225,7 @@
       if (st.domain && it.cbDomain !== st.domain) return false;
       if (st.fmt && it.format !== st.fmt) return false;
       if (st.qtype && it.qtype !== st.qtype) return false;
-      if (st.strat && (it.strategies || []).indexOf(st.strat) < 0) return false;
+      if (st.strat && !hasStrat(it, st.strat)) return false;
       if (st.ptype && it.passageType !== st.ptype) return false;
       if (st.study && !it.study) return false;
       if (st.cvc && it.specialTag !== 'Contrast v. Concession') return false;
@@ -305,7 +313,7 @@
       math ? el('label', {}, ['Answer format', el('select', { onchange: function (e) { st.fmt = e.target.value; st.pos = 0; redraw(); } },
         [['', 'All'], ['MC', 'Multiple choice'], ['SPR', 'Typed answer (student-produced)']].map(function (o) { return el('option', { value: o[0], text: o[1], selected: o[0] === st.fmt }); }))]) : null,
       math ? sel('Question type', st.qtype, valuesOf('qtype'), function (v) { st.qtype = v; }) : null,
-      math ? sel('Strategy', st.strat, valuesOf('strategies'), function (v) { st.strat = v; }) : null,
+      math ? sel('Strategy', st.strat, valuesOf('strategies').concat(['Draw it out']), function (v) { st.strat = v; }) : null,
       tsp ? sel('Passage template', st.tpl, valuesOf('template'), function (v) { st.tpl = v; }) : null,
       ctc ? sel('Stance', st.stance, ['Supports', 'Challenges', 'Qualifies', 'Explains or extends'], function (v) { st.stance = v; }) : null,
       el('label', {}, ['Search', search]),
@@ -481,7 +489,7 @@
     wrap.appendChild(el('div', { class: 'sec-tabs', role: 'group', 'aria-label': 'Section' }, secs.map(function (s) {
       return el('button', { type: 'button', 'aria-pressed': String(st.section === s[0]), onclick: function () {
         if (st.section === s[0]) return;
-        st.section = s[0]; so.domain = so.skill = ''; st.domain = st.group = st.sub = st.qtype = st.strat = st.fmt = st.ptype = st.tpl = st.stance = ''; st.newOnly = st.study = false; st.pos = 0; redraw(); }, text: s[1] });
+        st.section = s[0]; so.domain = so.skill = so.strat = ''; st.domain = st.group = st.sub = st.qtype = st.strat = st.fmt = st.ptype = st.tpl = st.stance = ''; st.newOnly = st.study = false; st.pos = 0; redraw(); }, text: s[1] });
     })));
     wrap.appendChild(O.student ? filterBarStudent() : filterBar());
     var list = filtered();
@@ -504,7 +512,11 @@
   }
 
   /* Shared with drills.js so drill questions look and check exactly like bank practice. */
-  root.SATBank = { render: render, whenLoaded: whenLoaded, bank: function () { return BANK; },
+  function preset(p) {
+    p = p || {}; st.section = p.section || st.section; so.domain = so.skill = so.diff = ''; st.domain = st.group = st.sub = st.qtype = st.fmt = ''; st.q = '';
+    so.strat = p.strat || ''; st.strat = p.strat || ''; st.mode = 'practice'; st.pos = 0;
+  }
+  root.SATBank = { render: render, whenLoaded: whenLoaded, bank: function () { return BANK; }, preset: preset, hasStrat: hasStrat,
     parts: { el: el, rich: rich, richInline: richInline, figures: figures, figSrc: figSrc, isRight: isRight, sprAnswer: sprAnswer,
              plain: plain, ensureStyle: ensureStyle, diffLabel: diffLabel, isMath: isMath } };
 })(this);
